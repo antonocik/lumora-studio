@@ -1,0 +1,18 @@
+import puppeteer from 'puppeteer-core';
+const browser = await puppeteer.launch({executablePath:'/usr/bin/chromium', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']});
+const page = await browser.newPage();
+await page.setViewport({width:1440,height:1000});
+await page.goto('http://localhost:12001', {waitUntil:'domcontentloaded'});
+await new Promise(r=>setTimeout(r,4500));
+const imgs = await page.evaluate(()=>({templateImgs:[...document.querySelectorAll('.template-media img')].map(i=>({loaded:i.complete&&i.naturalWidth>0, nw:i.naturalWidth})), recents:document.querySelectorAll('.recent-card').length}));
+await page.evaluate(()=>document.querySelector('#galeri').scrollIntoView({block:'start'}));
+await new Promise(r=>setTimeout(r,3000));
+await page.screenshot({path:'/tmp/gallery.png'});
+await page.evaluate(()=>document.querySelector('#cara').scrollIntoView({block:'start'}));
+await new Promise(r=>setTimeout(r,800));
+await page.screenshot({path:'/tmp/how.png'});
+await page.evaluate(()=>document.querySelector('#gratis').scrollIntoView({block:'start'}));
+await new Promise(r=>setTimeout(r,800));
+await page.screenshot({path:'/tmp/faq.png'});
+console.log(JSON.stringify(imgs,null,2));
+await browser.close();
