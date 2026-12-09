@@ -9,7 +9,6 @@ interface PlayerProps {
   project: Project;
   images: Map<string, HTMLImageElement>;
   statuses: Record<string, ImageStatus>;
-  aiSceneIds: Set<string>;
   selectedId: string | null;
   onSceneSelect: (id: string) => void;
   loadingCount: number;
@@ -21,7 +20,6 @@ export default function Player({
   project,
   images,
   statuses,
-  aiSceneIds,
   selectedId,
   onSceneSelect,
   loadingCount,
@@ -30,7 +28,6 @@ export default function Player({
   const wrapRef = useRef<HTMLDivElement>(null);
   const timeRef = useRef(0);
   const imagesRef = useRef(images);
-  const aiSceneIdsRef = useRef(aiSceneIds);
   const projectRef = useRef(project);
   const scoreRef = useRef<ScoreEngine | null>(null);
   const rafRef = useRef(0);
@@ -41,7 +38,6 @@ export default function Player({
   const [time, setTime] = useState(0);
 
   imagesRef.current = images;
-  aiSceneIdsRef.current = aiSceneIds;
   projectRef.current = project;
   soundRef.current = sound;
 
@@ -56,7 +52,6 @@ export default function Player({
     if (!canvas || !ctx) return;
     drawFrame(ctx, projectRef.current, imagesRef.current, t, {
       time: t,
-      aiScenes: aiSceneIdsRef.current,
     });
   };
 
@@ -180,7 +175,7 @@ export default function Player({
           <span className="player-status">
             {loadingCount > 0 ? (
               <>
-                <span className="spinner" /> membuat visual
+                <span className="spinner" /> memuat visual
               </>
             ) : (
               <>

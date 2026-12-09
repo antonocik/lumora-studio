@@ -133,13 +133,13 @@ const CAPABILITIES = [
   },
   {
     icon: WandIcon,
-    title: 'Prompt sinematik',
-    text: 'Setiap adegan mendapat prompt gambar yang disesuaikan dengan gaya dan subjekmu.',
+    title: 'Caption & arahan visual',
+    text: 'Agen menulis caption dan deskripsi visual yang disesuaikan dengan gaya dan subjekmu.',
   },
   {
     icon: ImageIcon,
-    title: 'Visual AI + arsip terbuka',
-    text: 'Gaya ilustrasi memakai FLUX gratis; gaya fotografi memakai arsip Wikimedia Commons.',
+    title: 'Visual arsip terbuka',
+    text: 'Foto dan ilustrasi dari Wikimedia Commons, lengkap dengan kredit. Tanpa watermark.',
   },
   {
     icon: MusicIcon,
@@ -166,15 +166,15 @@ const CAPABILITIES = [
 const FAQ = [
   {
     q: 'Benar-benar gratis? Apa rahasianya?',
-    a: 'Ya, 100% gratis. Tidak ada server render dan tidak ada kredit. Visual dimulai dari arsip terbuka Wikimedia Commons. Gaya ilustrasi seperti Pixar, Wes Anderson, dan vaporwave lalu ditingkatkan ke gambar AI FLUX gratis satu per satu. Musik disintesis browser dan video direkam memakai MediaRecorder.',
+    a: 'Ya, gratis. Tidak ada server render dan tidak ada kredit. Agen cerita memakai Claude bila server dikonfigurasi; tanpa key, aturan lokal tetap jalan. Visual diambil dari Wikimedia Commons, musik disintesis browser, dan video direkam memakai MediaRecorder.',
   },
   {
-    q: 'Kenapa visual AI muncul bertahap?',
-    a: 'Layanan gambar AI gratis membatasi sekitar satu gambar per 45 detik per alamat IP. Lumora menampilkan arsip terbuka lebih dulu supaya filmmu langsung bisa diputar, lalu mengganti visual bergaya ilustrasi dengan hasil AI satu per satu di latar belakang. Tanpa biaya dan tanpa API key.',
+    q: 'Dari mana visualnya?',
+    a: 'Dari Wikimedia Commons, arsip terbuka yang lisensinya bisa dipakai. Lumora mencari visual sesuai subjek dan gaya, menampilkan kredit di inspector, dan tidak memakai generator gambar AI. Tidak ada watermark layanan.',
   },
   {
     q: 'Butuh akun atau API key?',
-    a: 'Tidak. Buka Lumora, tulis brief, dan mulai. Tidak ada login, tidak ada kartu kredit, tidak ada kunci API yang harus ditempel.',
+    a: 'Tidak untuk memakai Lumora. Tidak ada login, kartu kredit, atau key di browser. Claude adalah fitur opsional yang hanya dikonfigurasi pemilik server lewat ANTHROPIC_API_KEY; tanpa itu agen lokal tetap bekerja.',
   },
   {
     q: 'Format videonya apa? Bisa diedit?',
@@ -182,15 +182,15 @@ const FAQ = [
   },
   {
     q: 'Apakah ada watermark?',
-    a: 'Tidak. Tanda air mati secara default dan hanya muncul kalau kamu menyalakannya di panel ekspor.',
+    a: 'Tidak. Video dirender tanpa tanda air. Hasil ekspor sepenuhnya milikmu.',
   },
   {
     q: 'Berapa lama proses render?',
-    a: 'Render berjalan real-time: video 30 detik butuh sekitar 30 detik. Waktu pembuatan gambar AI bergantung koneksi, biasanya 5–20 detik per adegan.',
+    a: 'Render berjalan real-time: video 30 detik butuh sekitar 30 detik. Waktu memuat visual Wikimedia Commons bergantung koneksi, biasanya 1–5 detik per adegan.',
   },
   {
     q: 'Ke mana data saya pergi?',
-    a: 'Brief, storyboard, dan proyek disimpan di localStorage browser-mu. Prompt visual dikirim ke Pollinations untuk dibuatkan gambar. Tidak ada akun dan tidak ada database pengguna.',
+    a: 'Brief, storyboard, dan proyek disimpan di localStorage browser-mu. Brief dikirim ke Claude hanya jika agen Claude aktif di server; tanpa key, semuanya diproses lokal. Visual diambil dari Wikimedia Commons. Tidak ada akun dan tidak ada database pengguna.',
   },
 ];
 
@@ -230,7 +230,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
           <div className="shell hero-grid">
             <div className="hero-copy">
               <span className="eyebrow rise" style={{ ['--d' as string]: '0.05s' }}>
-                Agen film AI · berjalan di browser
+                Agen film · Claude opsional · berjalan di browser
               </span>
               <h1 className="display hero-title rise" style={{ ['--d' as string]: '0.12s' }}>
                 Ide jadi film.
@@ -238,7 +238,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
                 <em>Tanpa kru.</em>
               </h1>
               <p className="hero-sub rise" style={{ ['--d' as string]: '0.2s' }}>
-                Lumora menulis storyboard, membuat visual, menata musik, dan merender videomu —
+                Lumora menulis storyboard, memilih visual, menata musik, dan merender videomu —
                 semuanya di satu ruang kerja. Tanpa login. Tanpa kredit. Tanpa watermark.
               </p>
               <div className="hero-actions rise" style={{ ['--d' as string]: '0.28s' }}>
@@ -408,13 +408,13 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
                 },
                 {
                   title: 'Agen menyusun',
-                  text: 'Genre, gaya visual, jumlah adegan, shot, dan prompt gambar disusun otomatis.',
-                  note: '4–6 adegan · struktur cerita · prompt',
+                  text: 'Claude atau agen lokal menyusun genre, gaya visual, jumlah adegan, shot, caption, dan deskripsi visual.',
+                  note: '4–6 adegan · struktur cerita · caption',
                 },
                 {
                   title: 'Visual & musik',
-                  text: 'Visual dari arsip terbuka atau AI gratis sesuai gaya, lalu diberi gerak kamera, color grade, dan skor.',
-                  note: 'FLUX · Ken Burns · Web Audio',
+                  text: 'Visual dari arsip Wikimedia Commons, lalu diberi gerak kamera, color grade, dan skor.',
+                  note: 'Wikimedia · Ken Burns · Web Audio',
                 },
                 {
                   title: 'Ekspor',
@@ -478,16 +478,15 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
                 </h2>
                 <p>
                   Lumora tidak menjual kredit karena tidak ada yang perlu dibayar per render.
-                  Visual dimulai dari arsip terbuka dan ditingkatkan dengan model AI gratis untuk
-                  gaya ilustrasi; musik disintesis di browser, dan video direkam langsung dari
-                  canvas perangkatmu.
+                  Visual diambil dari arsip terbuka Wikimedia Commons; musik disintesis di browser,
+                  dan video direkam langsung dari canvas perangkatmu.
                 </p>
                 <ul className="free-list">
                   <li>
                     <CheckIcon size={15} /> Tanpa langganan, kredit, atau kartu kredit
                   </li>
                   <li>
-                    <CheckIcon size={15} /> Tanpa login dan tanpa API key
+                    <CheckIcon size={15} /> Tanpa login dan tanpa biaya
                   </li>
                   <li>
                     <CheckIcon size={15} /> Proyek tersimpan di perangkat, bukan di cloud
@@ -511,7 +510,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
                   <span>Rp 0</span>
                 </div>
                 <div className="receipt-row">
-                  <span>Kredit AI</span>
+                  <span>Kredit gambar</span>
                   <span>Rp 0</span>
                 </div>
                 <div className="receipt-row">
@@ -597,7 +596,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
             </span>
             <div>
               <span className="brand-name">Lumora</span>
-              <p>Studio film AI yang berjalan di browsermu.</p>
+              <p>Studio film di browsermu. Agen Claude opsional.</p>
             </div>
           </div>
           <div className="footer-links">
@@ -611,7 +610,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
             <span className="footer-heart">
               <HeartIcon size={13} /> React · Canvas · Web Audio
             </span>
-            <span className="mono">Visual: Wikimedia Commons · AI: Pollinations</span>
+            <span className="mono">Visual: Wikimedia Commons · Agen: Claude (opsional)</span>
           </div>
         </div>
         <div className="shell footer-bottom">

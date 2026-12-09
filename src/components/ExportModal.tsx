@@ -8,7 +8,6 @@ interface ExportModalProps {
   project: Project;
   images: Map<string, HTMLImageElement>;
   statuses: Record<string, ImageStatus>;
-  aiSceneIds: Set<string>;
   onClose: () => void;
 }
 
@@ -26,12 +25,10 @@ export default function ExportModal({
   project,
   images,
   statuses,
-  aiSceneIds,
   onClose,
 }: ExportModalProps) {
   const [quality, setQuality] = useState<Quality>('hd');
   const [music, setMusic] = useState(true);
-  const [watermark, setWatermark] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
   const [progress, setProgress] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -75,7 +72,7 @@ export default function ExportModal({
       const output = await exportProject(
         project,
         images,
-        { width: dims[0], height: dims[1], fps: 30, watermark, music, aiScenes: aiSceneIds },
+        { width: dims[0], height: dims[1], fps: 30, watermark: false, music },
         {
           signal: controller.signal,
           onProgress: (value, seconds) => {
@@ -218,17 +215,6 @@ export default function ExportModal({
                     type="checkbox"
                     checked={music}
                     onChange={(event) => setMusic(event.target.checked)}
-                    disabled={phase === 'rendering'}
-                  />
-                  <i className="toggle" />
-                </label>
-
-                <label className="toggle-row">
-                  <span>Tanda air LUMORA</span>
-                  <input
-                    type="checkbox"
-                    checked={watermark}
-                    onChange={(event) => setWatermark(event.target.checked)}
                     disabled={phase === 'rendering'}
                   />
                   <i className="toggle" />

@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { handleAiImage } from './ai-proxy.mjs';
+import { agentHealth, handleAgent } from './agent-proxy.mjs';
 
 export default defineConfig({
   // GitHub Pages serves the build from /lumora-studio/
@@ -8,11 +8,17 @@ export default defineConfig({
   plugins: [
     react(),
     {
-      name: 'lumora-ai-proxy',
+      name: 'lumora-agent-proxy',
       configureServer(server) {
-        server.middlewares.use('/api/ai-image', (request, response) => {
-          const requestUrl = (request as { url?: string }).url || '/';
-          void handleAiImage(request, response, new URL(requestUrl, 'http://localhost'));
+        server.middlewares.use('/api/agent/health', (_request, response) => {
+          response.writeHead(200, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+          });
+          response.end(JSON.stringify(agentHealth()));
+        });
+        server.middlewares.use('/api/agent', (request, response) => {
+          void handleAgent(request, response);
         });
       },
     },

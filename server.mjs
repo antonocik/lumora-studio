@@ -2,7 +2,7 @@ import http from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { handleAiImage } from './ai-proxy.mjs';
+import { agentHealth, handleAgent } from './agent-proxy.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'dist');
 const port = Number(process.env.PORT || 12000);
@@ -25,14 +25,29 @@ const MIME = {
 http
   .createServer((request, response) => {
     const parsed = new URL(request.url || '/', 'http://localhost');
-    if (parsed.pathname === '/api/ai-image') {
-      void handleAiImage(request, response, parsed);
+    if (parsed.pathname === '/api/agent/health') {
+      response.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      response.end(JSON.stringify(agentHealth()));
       return;
     }
-    const urlPath = decodeURIComponent((request.url || '/').split('?')[0]);
+    if (parsed.pathname === '/api/agent') {
+      void handleAgent(request, response);
+      return;
+    }
+    let urlPath;
+    try {
+      urlPath = decodeURIComponent((request.url || '/').split('?')[0]);
+    } catch {
+      response.writeHead(400);
+      response.end('Bad Request');
+      return;
+    }
     let filePath = path.join(root, urlPath === '/' ? 'index.html' : urlPath);
 
-    if (!filePath.startsWith(root)) {
+    if (filePath !== root && !filePath.startsWith(`${root}${path.sep}`)) {
       response.writeHead(403);
       response.end('Forbidden');
       return;
