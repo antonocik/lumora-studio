@@ -87,7 +87,6 @@ function drawCover(
   scale: number,
   offsetX: number,
   offsetY: number,
-  trimWatermark = false,
 ): void {
   const source = image as unknown as {
     naturalWidth?: number;
@@ -95,10 +94,8 @@ function drawCover(
     videoWidth?: number;
     videoHeight?: number;
   };
-  const iw = source.naturalWidth || source.videoWidth || width;
-  const ih = source.naturalHeight || source.videoHeight || height;
-  const sw = trimWatermark ? iw * 0.88 : iw;
-  const sh = trimWatermark ? ih * 0.92 : ih;
+  const sw = source.naturalWidth || source.videoWidth || width;
+  const sh = source.naturalHeight || source.videoHeight || height;
   const ratio = Math.max(width / sw, height / sh) * scale;
   const dw = sw * ratio;
   const dh = sh * ratio;
@@ -327,7 +324,6 @@ function drawLetterbox(
 export interface DrawOptions {
   watermark?: boolean;
   time?: number;
-  aiScenes?: Set<string>;
 }
 
 export function drawScene(
@@ -349,7 +345,7 @@ export function drawScene(
   const image = images.get(scene.id);
   if (image) {
     const kb = kenBurns(scene.move, progress);
-    drawCover(ctx, image, width, height, kb.scale, kb.x, kb.y, options.aiScenes?.has(scene.id));
+    drawCover(ctx, image, width, height, kb.scale, kb.x, kb.y);
   } else {
     drawProcedural(ctx, width, height, scene, project);
   }

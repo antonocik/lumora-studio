@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { loadAiImage, loadStockImage } from './images';
+import { useEffect, useState } from 'react';
+import { loadStockImage } from './images';
 import type { Project, Scene } from './types';
 
 export type ImageStatus = NonNullable<Scene['imageStatus']>;
 
 export interface ImageSourceInfo {
-  kind: 'stock' | 'ai' | 'upload';
+  kind: 'stock' | 'upload';
   credit?: string;
   creditUrl?: string;
+  license?: string;
 }
 
 export interface SceneImages {
@@ -18,7 +19,8 @@ export interface SceneImages {
 }
 
 function sceneSignature(scene: Scene): string {
-  return `${scene.id}:${scene.seed}:${scene.uploadId ?? (scene.uploadUrl ? 'upload' : 'ai')}:${scene.prompt}`;
+  const source = scene.uploadId ?? (scene.uploadUrl ? 'upload' : 'none');
+  return `${scene.id}:${scene.seed}:${source}:${scene.stockQuery ?? ''}`;
 }
 
 function loadImageElement(url: string): Promise<HTMLImageElement> {
@@ -32,15 +34,13 @@ function loadImageElement(url: string): Promise<HTMLImageElement> {
   });
 }
 
-const AI_STYLES = new Set(['pixar', 'wes', 'miyazaki', 'shinkai', 'vapor']);
-
 export function useSceneImages(project: Project | null): SceneImages {
   const [images, setImages] = useState<Map<string, HTMLImageElement>>(new Map());
   const [statuses, setStatuses] = useState<Record<string, ImageStatus>>({});
   const [sources, setSources] = useState<Record<string, ImageSourceInfo>>({});
-  const signature = project ? project.scenes.map(sceneSignature).join('|') + project.aspect : '';
-  const urlsRef = useRef<string[]>([]);
-
+  const signature = project
+    ? project.scenes.map(sceneSignature).join('|') + project.aspect
+    : '';
   useEffect(() => {
     if (!project) {
       setImages(new Map());
@@ -50,8 +50,6 @@ export function useSceneImages(project: Project | null): SceneImages {
     }
     let cancelled = false;
     const controllers: AbortController[] = [];
-    const urls: string[] = [];
-    urlsRef.current = urls;
 
     setImages(new Map());
     setSources({});
@@ -92,37 +90,22 @@ export function useSceneImages(project: Project | null): SceneImages {
       }
 
       void (async () => {
-        let hasImage = false;
         try {
           const stock = await loadStockImage(scene, project, controller.signal);
           if (cancelled) return;
           if (stock) {
-            hasImage = await apply(scene.id, stock.url, {
+            await apply(scene.id, stock.url, {
               kind: 'stock',
               credit: stock.credit,
               creditUrl: stock.creditUrl,
+              license: stock.license,
             });
+            return;
           }
         } catch {
           /* stock is best-effort */
         }
-
-        if (!hasImage || AI_STYLES.has(project.styleId)) {
-          try {
-            const url = await loadAiImage(scene, project, controller.signal);
-            if (cancelled) {
-              URL.revokeObjectURL(url);
-              return;
-            }
-            urls.push(url);
-            const ok = await apply(scene.id, url, { kind: 'ai' });
-            if (ok) hasImage = true;
-          } catch {
-            /* keep the stock visual */
-          }
-        }
-
-        if (!hasImage && !cancelled) {
+        if (!cancelled) {
           setStatuses((previous) => ({ ...previous, [scene.id]: 'error' }));
         }
       })();
@@ -131,7 +114,6 @@ export function useSceneImages(project: Project | null): SceneImages {
     return () => {
       cancelled = true;
       controllers.forEach((controller) => controller.abort());
-      urls.forEach((url) => URL.revokeObjectURL(url));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);

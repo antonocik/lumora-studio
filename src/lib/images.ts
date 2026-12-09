@@ -1,13 +1,9 @@
-import { GENRE_STOCK, STYLE_STOCK, withSafety } from './director';
+import { GENRE_STOCK, STYLE_STOCK } from './director';
 import type { Aspect, Project, Scene } from './types';
 
 const DB_NAME = 'lumora-media';
 const DB_VERSION = 1;
-const IMAGE_STORE = 'images';
 const UPLOAD_STORE = 'uploads';
-const AI_INTERVAL = 46_000;
-// Empty on static hosting: there is no same-origin proxy, so scenes keep their stock visual.
-const AI_PROXY = import.meta.env.VITE_AI_PROXY ?? '/api/ai-image';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -21,7 +17,6 @@ function openDb(): Promise<IDBDatabase> {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains(IMAGE_STORE)) db.createObjectStore(IMAGE_STORE);
       if (!db.objectStoreNames.contains(UPLOAD_STORE)) db.createObjectStore(UPLOAD_STORE);
     };
     request.onsuccess = () => resolve(request.result);
@@ -56,23 +51,6 @@ async function idbPut(store: string, key: string, value: unknown): Promise<void>
   }
 }
 
-export const imageDims = (aspect: Aspect): [number, number] => {
-  if (aspect === '9:16') return [540, 960];
-  if (aspect === '1:1') return [768, 768];
-  return [960, 540];
-};
-
-export function imageUrlFor(scene: Scene, project: Project): string {
-  const [width, height] = imageDims(project.aspect);
-  const params = new URLSearchParams({
-    prompt: withSafety(scene.prompt).replace(/\s+/g, ' ').slice(0, 900),
-    width: String(width),
-    height: String(height),
-    seed: String(scene.seed),
-  });
-  return AI_PROXY ? `${AI_PROXY}?${params.toString()}` : '';
-}
-
 /* ------------------------------------------------------------------ */
 /* Open-license stock imagery (Wikimedia Commons)                      */
 /* ------------------------------------------------------------------ */
@@ -83,12 +61,25 @@ interface StockCandidate {
   pageUrl: string;
   width: number;
   height: number;
+  license: string;
 }
 
 export interface StockPick {
   url: string;
   credit: string;
   creditUrl: string;
+  license: string;
+}
+
+function stripHtml(value: string): string {
+  return value
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 const stockCache = new Map<string, StockCandidate[]>();
@@ -118,7 +109,7 @@ async function searchCommons(query: string, signal?: AbortSignal): Promise<Stock
     gsrlimit: '14',
     gsrsearch: `filetype:bitmap ${query}`,
     prop: 'imageinfo',
-    iiprop: 'url|size',
+    iiprop: 'url|size|extmetadata',
     iiurlwidth: '960',
   });
   const response = await fetchWithTimeout(
@@ -140,6 +131,7 @@ async function searchCommons(query: string, signal?: AbortSignal): Promise<Stock
             thumbheight?: number;
             width?: number;
             height?: number;
+            extmetadata?: Record<string, { value?: string }>;
           }>;
         }
       >;
@@ -151,6 +143,8 @@ async function searchCommons(query: string, signal?: AbortSignal): Promise<Stock
     const info = page.imageinfo?.[0];
     if (!info?.thumburl || !info.descriptionurl) return;
     const title = page.title?.replace(/^File:/, '') ?? 'Wikimedia Commons';
+    const license = stripHtml(info.extmetadata?.LicenseShortName?.value ?? '');
+    if (!license) return;
     const width = info.thumbwidth ?? info.width ?? 0;
     const height = info.thumbheight ?? info.height ?? 0;
     const ratio = width / Math.max(1, height);
@@ -168,6 +162,7 @@ async function searchCommons(query: string, signal?: AbortSignal): Promise<Stock
       pageUrl: info.descriptionurl,
       width,
       height,
+      license,
     });
   });
   stockCache.set(key, candidates);
@@ -213,6 +208,7 @@ export async function loadStockImage(
           url: pick.url,
           credit: `Wikimedia Commons · ${pick.title}`,
           creditUrl: pick.pageUrl,
+          license: pick.license,
         };
       }
     } catch (error) {
@@ -235,94 +231,11 @@ export async function findStockImage(
       url: pick.url,
       credit: `Wikimedia Commons · ${pick.title}`,
       creditUrl: pick.pageUrl,
+      license: pick.license,
     };
   } catch {
     return null;
   }
-}
-
-/* ------------------------------------------------------------------ */
-/* Free AI imagery (Pollinations / FLUX)                               */
-/* ------------------------------------------------------------------ */
-
-class HttpError extends Error {
-  status: number;
-  retryAfter?: number;
-
-  constructor(status: number, retryAfter?: number) {
-    super(`HTTP ${status}`);
-    this.status = status;
-    this.retryAfter = retryAfter;
-  }
-}
-
-let aiNextAt = 0;
-let aiChain: Promise<unknown> = Promise.resolve();
-
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException('Aborted', 'AbortError'));
-      return;
-    }
-    const timer = window.setTimeout(resolve, ms);
-    signal?.addEventListener(
-      'abort',
-      () => {
-        window.clearTimeout(timer);
-        reject(new DOMException('Aborted', 'AbortError'));
-      },
-      { once: true },
-    );
-  });
-}
-
-async function fetchImageBlob(url: string, signal?: AbortSignal): Promise<Blob> {
-  const response = await fetchWithTimeout(url, 100000, signal);
-  if (!response.ok) {
-    const retryAfter = Number(response.headers.get('Retry-After')) || undefined;
-    throw new HttpError(response.status, retryAfter);
-  }
-  const blob = await response.blob();
-  if (!blob.type.startsWith('image/')) throw new Error('Respons bukan gambar');
-  if (blob.size < 1024) throw new Error('Gambar kosong');
-  return blob;
-}
-
-/**
- * Free FLUX generation allows roughly one image every 45 seconds per IP, so
- * requests are serialized and spaced out. Stock imagery stays visible while
- * each scene upgrades to an AI visual in the background.
- */
-export function loadAiImage(scene: Scene, project: Project, signal?: AbortSignal): Promise<string> {
-  const task = async (): Promise<string> => {
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    const url = imageUrlFor(scene, project);
-    if (!url) throw new Error('AI image tidak tersedia di hosting statis');
-    const cached = await idbGet<Blob>(IMAGE_STORE, url);
-    if (cached) return URL.createObjectURL(cached);
-
-    const wait = aiNextAt - Date.now();
-    if (wait > 0) await sleep(wait, signal);
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-
-    try {
-      const blob = await fetchImageBlob(url, signal);
-      aiNextAt = Date.now() + AI_INTERVAL;
-      await idbPut(IMAGE_STORE, url, blob);
-      return URL.createObjectURL(blob);
-    } catch (error) {
-      if (error instanceof HttpError && (error.status === 402 || error.status === 429)) {
-        aiNextAt = Date.now() + Math.max(15_000, (error.retryAfter ?? 45) * 1000);
-      } else {
-        aiNextAt = Date.now() + 20_000;
-      }
-      throw error;
-    }
-  };
-  const result = aiChain.then(task, task);
-  aiChain = result.catch(() => undefined);
-  return result;
 }
 
 /* ------------------------------------------------------------------ */

@@ -259,6 +259,11 @@
   box-shadow: 0 0 7px rgba(120, 213, 154, 0.8);
 }
 
+.agent-online[data-off='true'] {
+  background: #8a8a8a;
+  box-shadow: none;
+}
+
 .agent-badge {
   margin-left: auto;
   font-size: 7px;
@@ -1258,6 +1263,12 @@ li[data-state='done'] .step-mark {
 }
 
 .inspector-meta-row a {
+  display: inline-block;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
   color: var(--muted);
   border-bottom: 1px dotted var(--line-strong);
   transition: color 0.2s ease;

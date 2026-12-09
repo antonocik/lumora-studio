@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { getAgentHealth, type AgentHealth } from '../lib/claude';
 import { GENRES, STYLES, genreById, styleById } from '../lib/director';
 import type { GenreId, Project, Skill, StudioSettings } from '../lib/types';
 import { CheckIcon, ChevronDownIcon, PlusIcon, SparkIcon, TrashIcon, WandIcon } from './icons';
@@ -14,7 +15,7 @@ interface AgentPanelProps {
   project: Project | null;
   settings: StudioSettings;
   onSettingsChange: (patch: Partial<StudioSettings>) => void;
-  onGenerate: () => string | void;
+  onGenerate: () => Promise<string | void>;
   loadingCount: number;
   skills: Skill[];
   onSaveSkill: () => void;
@@ -30,15 +31,15 @@ const SUGGESTIONS = [
 
 const STEPS = [
   'Membaca brief & mendeteksi genre',
-  'Memilih gaya visual dan struktur cerita',
-  'Menulis prompt sinematik untuk setiap adegan',
+  'Menyusun struktur cerita',
+  'Menulis caption & deskripsi visual',
   'Menyiapkan papan cerita dan skor musik',
 ];
 
 const GREETING: AgentMessage = {
   id: 'greeting',
   role: 'agent',
-  text: 'Halo, aku agen sutradaramu. Tulis satu paragraf tentang film yang kamu inginkan — aku akan menyusun storyboard, visual, dan musiknya. Semua gratis, dan filmnya dirender di browsermu.',
+  text: 'Halo, aku agen sutradaramu. Tulis satu paragraf tentang film yang kamu inginkan — aku akan menyusun storyboard, caption, dan deskripsi visual. Kalau server memakai Claude, aku berpikir dengan Claude; tanpa key, aku memakai aturan lokal. Visual diambil dari Wikimedia Commons dan filmnya dirender di browsermu.',
 };
 
 export default function AgentPanel({
@@ -56,6 +57,7 @@ export default function AgentPanel({
   const [thinking, setThinking] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [skillsOpen, setSkillsOpen] = useState(false);
+  const [health, setHealth] = useState<AgentHealth | null | undefined>(undefined);
   const timers = useRef<number[]>([]);
   const announced = useRef<string>('');
   const logRef = useRef<HTMLDivElement>(null);
@@ -66,6 +68,16 @@ export default function AgentPanel({
   }, [messages, thinking, stepIndex]);
 
   useEffect(() => {
+    let alive = true;
+    void getAgentHealth().then((result) => {
+      if (alive) setHealth(result);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!project || announced.current === project.id) return;
     announced.current = project.id;
     const style = styleById(project.styleId);
@@ -74,7 +86,7 @@ export default function AgentPanel({
       {
         id: `done-${project.id}`,
         role: 'agent',
-        text: `Storyboard siap: ${project.scenes.length} adegan dengan gaya ${style.name}. Visual sedang dibuat satu per satu — kamu bisa mengedit caption, durasi, atau prompt di panel kanan.`,
+        text: `Storyboard siap: ${project.scenes.length} adegan dengan gaya ${style.name}. Visual Wikimedia Commons sedang dimuat — kamu bisa mengedit caption, durasi, atau deskripsi visual di panel kanan.`,
         meta: `${project.scenes.length} adegan · ${project.aspect} · ${project.target} detik`,
       },
     ]);
@@ -82,7 +94,7 @@ export default function AgentPanel({
 
   useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
 
-  const runGenerate = () => {
+  const runGenerate = async () => {
     if (!settings.brief.trim() || thinking) return;
     const brief = settings.brief.trim();
     setMessages((previous) => [
@@ -95,25 +107,41 @@ export default function AgentPanel({
     timers.current = STEPS.map((_, index) =>
       window.setTimeout(() => setStepIndex(index + 1), 420 * (index + 1)),
     );
-    timers.current.push(
-      window.setTimeout(() => {
-        const note = onGenerate();
-        setThinking(false);
-        setStepIndex(0);
-        onSettingsChange({ brief: '' });
-        if (note) {
-          setMessages((previous) => [
-            ...previous,
-            {
-              id: `edit-${Date.now()}`,
-              role: 'agent',
-              text: note,
-              meta: 'storyboard diperbarui',
-            },
-          ]);
-        }
-      }, 420 * STEPS.length + 220),
-    );
+
+    try {
+      const [note] = await Promise.all([
+        onGenerate(),
+        new Promise<void>((resolve) => {
+          timers.current.push(window.setTimeout(resolve, 420 * STEPS.length));
+        }),
+      ]);
+      setThinking(false);
+      setStepIndex(0);
+      onSettingsChange({ brief: '' });
+      if (note) {
+        setMessages((previous) => [
+          ...previous,
+          {
+            id: `edit-${Date.now()}`,
+            role: 'agent',
+            text: note,
+            meta: 'storyboard diperbarui',
+          },
+        ]);
+      }
+    } catch {
+      setThinking(false);
+      setStepIndex(0);
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: `error-${Date.now()}`,
+          role: 'agent',
+          text: 'Agen gagal menyelesaikan permintaan. Coba lagi sebentar.',
+          meta: 'gagal',
+        },
+      ]);
+    }
   };
 
   const applySuggestion = (suggestion: (typeof SUGGESTIONS)[number]) => {
@@ -123,6 +151,13 @@ export default function AgentPanel({
 
   const style = styleById(settings.styleId);
   const genreLabel = settings.genre === 'auto' ? 'Otomatis' : genreById(settings.genre).name;
+  const claudeReady = health?.configured === true;
+  const claudeStatus =
+    health === undefined
+      ? 'memeriksa Claude…'
+      : claudeReady
+        ? 'Claude siap · agen aktif'
+        : 'Claude belum aktif · fallback lokal';
 
   return (
     <aside className="agent">
@@ -132,19 +167,19 @@ export default function AgentPanel({
         </div>
         <div className="agent-id">
           <strong>Agen Sutradara</strong>
-          <span>
-            <i className="agent-online" /> siap · gratis
+          <span title={health?.model}>
+            <i className="agent-online" data-off={!claudeReady} /> {claudeStatus}
           </span>
         </div>
-        <span className="agent-badge mono">LUMORA-1</span>
+        <span className="agent-badge mono">CLAUDE</span>
       </header>
 
       {loadingCount > 0 && (
         <div className="agent-loading">
           <span className="spinner" />
-          Membuat visual {project ? project.scenes.length - loadingCount + 1 : 1}/
+          Memuat visual {project ? project.scenes.length - loadingCount + 1 : 1}/
           {project?.scenes.length ?? 0}
-          <span className="agent-loading-note">arsip + AI</span>
+          <span className="agent-loading-note">arsip Commons</span>
         </div>
       )}
 
@@ -200,7 +235,7 @@ export default function AgentPanel({
             onKeyDown={(event) => {
               if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
                 event.preventDefault();
-                runGenerate();
+                void runGenerate();
               }
             }}
             placeholder="Contoh: Iklan 30 detik untuk kopi susu lokal, hangat dan sinematik…"
@@ -283,7 +318,7 @@ export default function AgentPanel({
               </span>
             </label>
           </div>
-          <button className="btn btn-primary btn-block composer-send" onClick={runGenerate} disabled={thinking || !settings.brief.trim()}>
+          <button className="btn btn-primary btn-block composer-send" onClick={() => void runGenerate()} disabled={thinking || !settings.brief.trim()}>
             {thinking ? <span className="spinner" /> : <WandIcon size={16} />}
             {thinking ? 'Menyusun…' : project ? 'Rancang ulang' : 'Rancang storyboard'}
           </button>

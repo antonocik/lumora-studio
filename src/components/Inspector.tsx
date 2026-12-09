@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { GENRES, STYLES, styleById } from '../lib/director';
+import { GENRES, STYLES, extractStockSubject, styleById } from '../lib/director';
 import {
   MOVE_LABEL,
   SHOT_LABEL,
@@ -162,11 +162,14 @@ export default function Inspector({
           <span className="mono">Seed {scene.seed}</span>
           <span className="mono">
             {source?.kind === 'stock' && source.creditUrl ? (
-              <a href={source.creditUrl} target="_blank" rel="noreferrer" title={source.credit}>
-                Wikimedia Commons ↗
+              <a
+                href={source.creditUrl}
+                target="_blank"
+                rel="noreferrer"
+                title={source.license ? `${source.credit} · ${source.license}` : source.credit}
+              >
+                Commons{source.license ? ` · ${source.license}` : ''} ↗
               </a>
-            ) : source?.kind === 'ai' ? (
-              'FLUX · pollinations'
             ) : source?.kind === 'upload' ? (
               'visual unggahan'
             ) : (
@@ -188,7 +191,7 @@ export default function Inspector({
 
         <label className="field">
           <span className="field-label">
-            Prompt gambar
+            Deskripsi visual
             {promptDirty && <i className="field-dirty">belum diterapkan</i>}
           </span>
           <textarea
@@ -200,9 +203,16 @@ export default function Inspector({
           <button
             className="btn btn-ghost btn-sm"
             disabled={!promptDirty}
-            onClick={() => onUpdateScene(scene.id, { prompt: promptDraft.trim(), uploadUrl: undefined, uploadId: undefined })}
+            onClick={() =>
+              onUpdateScene(scene.id, {
+                prompt: promptDraft.trim(),
+                stockQuery: extractStockSubject(promptDraft, project.styleId, project.genre),
+                uploadUrl: undefined,
+                uploadId: undefined,
+              })
+            }
           >
-            Terapkan prompt
+            Terapkan & cari visual
           </button>
         </label>
 

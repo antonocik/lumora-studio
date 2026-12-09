@@ -35,7 +35,7 @@ export interface Scene {
   shot: Shot;
   move: Move;
   seed: number;
-  /** undefined = AI generated from prompt + seed */
+  /** undefined = visual diambil dari arsip Wikimedia Commons */
   uploadUrl?: string;
   uploadId?: string;
   imageUrl?: string;

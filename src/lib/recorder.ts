@@ -9,7 +9,6 @@ export interface ExportOptions {
   fps: number;
   watermark: boolean;
   music: boolean;
-  aiScenes?: Set<string>;
 }
 
 export interface ExportResult {
@@ -67,7 +66,6 @@ export async function exportProject(
   drawFrame(ctx, project, images, 0, {
     watermark: options.watermark,
     time: 0,
-    aiScenes: options.aiScenes,
   });
 
   const videoStream = canvas.captureStream(options.fps);
@@ -120,7 +118,6 @@ export async function exportProject(
           drawFrame(ctx, project, images, clamped, {
             watermark: options.watermark,
             time: elapsed,
-            aiScenes: options.aiScenes,
           });
           lastFrame = elapsed;
         }

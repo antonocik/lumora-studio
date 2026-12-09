@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { STYLES, extractStockSubject, genreById, planProject, regenerateScene, styleById } from '../lib/director';
 import { interpretEdit, type EditResult } from '../lib/agent';
+import { planWithClaude, refineWithClaude } from '../lib/claude';
 import { fileToUpload } from '../lib/images';
 import { deleteSkill, listSkills, saveProject, saveSkill } from '../lib/storage';
 import { useSceneImages } from '../lib/useSceneImages';
@@ -83,15 +84,6 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
   const menuRef = useRef<HTMLDivElement>(null);
 
   const { images, statuses, sources } = useSceneImages(project);
-  const aiSceneIds = useMemo(
-    () =>
-      new Set(
-        Object.entries(sources)
-          .filter(([, source]) => source.kind === 'ai')
-          .map(([id]) => id),
-      ),
-    [sources],
-  );
   const selectedScene = project?.scenes.find((scene) => scene.id === selectedId) ?? project?.scenes[0] ?? null;
   const loadingCount = project
     ? project.scenes.filter((scene) => statuses[scene.id] === 'loading').length
@@ -127,8 +119,8 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const applyEdit = (edit: EditResult) => {
-    if (!project) return;
+  const applyEdit = (edit: EditResult): Project | null => {
+    if (!project) return null;
     let scenes = project.scenes;
 
     if (edit.sceneCount !== undefined) {
@@ -206,18 +198,38 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
       brief: '',
     }));
     if (edit.aspect && window.innerWidth <= 1100) setTab('preview');
+    return next;
   };
 
-  const handleGenerate = (): string | void => {
+  const CREATIVE = /caption|puitis|cerita|narasi|prompt|deskripsi|visual|gaya|style|mood|suasana|tone|vibe|dramatis|halus|emosi|adegan|scene|lebih/i;
+
+  const handleGenerate = async (): Promise<string | void> => {
     const brief = settings.brief.trim();
     if (!brief) return;
+
     if (project) {
       const edit = interpretEdit(brief, project);
       if (edit) {
-        applyEdit(edit);
+        const next = applyEdit(edit);
+        if (!next) return;
+        if (CREATIVE.test(brief)) {
+          const refined = await refineWithClaude(next, brief);
+          if (refined) {
+            setProject(refined);
+            return `${edit.note} Claude memperhalus caption dan prompt.`;
+          }
+        }
         return edit.note;
       }
+
+      const refined = await refineWithClaude(project, brief);
+      if (refined) {
+        setProject(refined);
+        return 'Claude memperbarui caption dan prompt sesuai instruksimu.';
+      }
+      return 'Aku belum yakin dengan perintah itu. Coba sebut gaya, rasio, durasi, jumlah adegan, atau minta caption lebih puitis.';
     }
+
     const planned = planProject({
       brief,
       styleId: settings.styleId,
@@ -226,16 +238,21 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
       genre: settings.genre === 'auto' ? undefined : settings.genre,
       mood: settings.mood,
     });
-    setProject(planned);
-    setSelectedId(planned.scenes[0]?.id ?? null);
+    const enhanced = await planWithClaude(planned, brief);
+    const next = enhanced ?? planned;
+    setProject(next);
+    setSelectedId(next.scenes[0]?.id ?? null);
     setSettings((previous) => ({
       ...previous,
-      brief: planned.brief,
-      styleId: planned.styleId,
-      genre: planned.genre,
-      mood: planned.mood,
+      brief: next.brief,
+      styleId: next.styleId,
+      genre: next.genre,
+      mood: next.mood,
     }));
     if (window.innerWidth <= 1100) setTab('preview');
+    return enhanced
+      ? 'Claude menyusun storyboard. Visual diambil dari Wikimedia Commons.'
+      : 'Storyboard lokal siap. Visual diambil dari Wikimedia Commons.';
   };
 
   const updateProject = (patch: Partial<Project>) => {
@@ -490,7 +507,6 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
                 project={project}
                 images={images}
                 statuses={statuses}
-                aiSceneIds={aiSceneIds}
                 selectedId={selectedId}
                 onSceneSelect={(id) => setSelectedId(id)}
                 loadingCount={loadingCount}
@@ -597,7 +613,6 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
           project={project}
           images={images}
           statuses={statuses}
-          aiSceneIds={aiSceneIds}
           onClose={() => setExportOpen(false)}
         />
       )}
