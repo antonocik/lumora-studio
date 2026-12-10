@@ -35,19 +35,6 @@ export const STYLES: StyleDef[] = [
     grade: ['#0b2a33', '#f0a35e'],
   },
   {
-    id: 'anime',
-    name: 'Anime',
-    tagline: 'Cel shading, key visual, vivid',
-    prompt:
-      'wholesome anime film still, hand-drawn cel shading, vibrant colors, detailed painted background, dramatic sky, dynamic composition',
-    palette: ['#141a3a', '#ff6b6b', '#7fd1ff'],
-    accent: '#8fe3ff',
-    captionFont: 'grotesk',
-    grain: 0.04,
-    letterbox: false,
-    grade: ['#2b1a5e', '#ff8a5b'],
-  },
-  {
     id: 'pixar',
     name: 'Pixar 3D',
     tagline: 'Stylized 3D, soft light',
@@ -158,7 +145,6 @@ export const styleById = (id: StyleId): StyleDef =>
 
 export const STYLE_STOCK: Record<StyleId, string> = {
   cinematic: 'cinematic landscape',
-  anime: 'anime illustration',
   pixar: '3d render',
   wes: 'pastel architecture',
   miyazaki: 'lush green landscape',
@@ -172,7 +158,6 @@ export const STYLE_STOCK: Record<StyleId, string> = {
 export const GENRE_STOCK: Record<GenreId, string> = {
   product: 'product still life',
   music: 'concert stage',
-  anime: 'anime illustration',
   drama: 'cinematic portrait',
   travel: 'landscape travel',
   food: 'food dish',
@@ -322,68 +307,6 @@ export const GENRES: GenreDef[] = [
         id: 'Masih berdenyut.',
         en: 'Still humming.',
         prompt: `quiet final frame, empty stage with a single microphone, dust in light beams, ${S}`,
-        weight: 1.1,
-      },
-    ],
-  },
-  {
-    id: 'anime',
-    name: 'Anime',
-    blurb: 'Key visual sinematik dengan energi shonen.',
-    mood: 'epic',
-    beats: [
-      {
-        title: 'Dunia',
-        shot: 'aerial',
-        move: 'pan-right',
-        id: 'Dunia ini menunggu.',
-        en: 'This world is waiting.',
-        prompt: `sweeping aerial establishing shot of an epic anime world, story about ${S}, dramatic clouds, god rays`,
-        weight: 1.1,
-      },
-      {
-        title: 'Pertemuan',
-        shot: 'medium',
-        move: 'push-in',
-        id: 'Ada yang tidak kebetulan.',
-        en: 'Some things are not chance.',
-        prompt: `two characters meeting on a rooftop at sunset, anime key visual, wind in hair, ${S}`,
-        weight: 1,
-      },
-      {
-        title: 'Perjalanan',
-        shot: 'wide',
-        move: 'pan-left',
-        id: 'Jalanmu dimulai.',
-        en: 'Your path begins.',
-        prompt: `hero walking toward a vast horizon, anime landscape, cherry blossoms, cinematic composition, ${S}`,
-        weight: 1,
-      },
-      {
-        title: 'Ujian',
-        shot: 'close',
-        move: 'push-in',
-        id: 'Jangan berhenti di sini.',
-        en: "Don't stop here.",
-        prompt: `determined eyes close-up, glowing energy, anime action key visual, high contrast, ${S}`,
-        weight: 0.9,
-      },
-      {
-        title: 'Klimaks',
-        shot: 'low',
-        move: 'tilt-up',
-        id: 'Sekarang.',
-        en: 'Now.',
-        prompt: `epic anime battle climax, low angle, explosive light, speed lines, dramatic sky, ${S}`,
-        weight: 1.2,
-      },
-      {
-        title: 'Resolusi',
-        shot: 'wide',
-        move: 'pull-out',
-        id: 'Dan langit terbuka.',
-        en: 'And the sky opens.',
-        prompt: `peaceful wide shot after the battle, golden sky, anime film ending, soft light, ${S}`,
         weight: 1.1,
       },
     ],
@@ -788,7 +711,6 @@ const detectLang = (text: string): Lang => {
 const GENRE_KEYWORDS: Record<GenreId, string[]> = {
   product: ['iklan', 'produk', 'product', 'brand', 'promo', 'launch', 'kampanye', 'campaign', 'jual', 'kopi', 'parfum', 'skincare', 'sneaker', 'sepatu', 'tas', 'minuman', 'kosmetik'],
   music: ['musik', 'music', 'lagu', 'song', 'mv', 'beat', 'dj', 'konser', 'concert', 'band', 'album'],
-  anime: ['anime', 'manga', 'kartun', 'cartoon', 'shonen', 'waifu', 'mecha', 'ghibli'],
   drama: ['drama', 'cerita', 'story', 'film pendek', 'short film', 'kisah', 'sedih', 'cinta', 'romance', 'rindu'],
   travel: ['travel', 'jalan-jalan', 'wisata', 'pantai', 'gunung', 'liburan', 'trip', 'destinasi', 'destination', 'bali', 'explore'],
   food: ['makanan', 'food', 'kuliner', 'resep', 'recipe', 'resto', 'restoran', 'kue', 'cake', 'chef', 'camilan', 'nasi', 'sate', 'rendang'],
@@ -799,7 +721,7 @@ const GENRE_KEYWORDS: Record<GenreId, string[]> = {
 
 const detectGenre = (text: string, style: StyleId): GenreId => {
   const lower = ` ${text.toLowerCase()} `;
-  let best: GenreId = style === 'anime' ? 'anime' : 'drama';
+  let best: GenreId = 'drama';
   let bestScore = 0;
   (Object.keys(GENRE_KEYWORDS) as GenreId[]).forEach((genre) => {
     const score = GENRE_KEYWORDS[genre].reduce(
@@ -812,7 +734,7 @@ const detectGenre = (text: string, style: StyleId): GenreId => {
     }
   });
   if (bestScore === 0) {
-    if (style === 'anime' || style === 'miyazaki') return 'anime';
+    if (style === 'miyazaki') return 'drama';
     if (style === 'vapor') return 'music';
     if (style === 'docu') return 'travel';
   }
@@ -834,7 +756,6 @@ const SUBJECT_HINTS: Array<[RegExp, string]> = [
   [/gunung/, 'gunung'],
   [/rumah/, 'rumah'],
   [/kota/, 'kota'],
-  [/anime/, 'anime'],
   [/musik|lagu/, 'musik'],
   [/drama/, 'drama'],
   [/fashion|outfit|baju/, 'fashion'],
@@ -865,7 +786,6 @@ const STOCK_HINTS: Array<[RegExp, string]> = [
   [/senja|sunset|matahari/, 'sunset'],
   [/bunga|flower/, 'flowers'],
   [/rumah|home|house/, 'Joglo house'],
-  [/anime|manga/, 'anime illustration'],
   [/musik|lagu|konser|band|music/, 'concert stage'],
   [/fashion|baju|outfit|model/, 'fashion model'],
   [/parfum/, 'perfume bottle'],
@@ -889,7 +809,7 @@ const findSubjectHint = (brief: string): string | null => {
   return null;
 };
 
-const STYLIZED_STYLES: StyleId[] = ['anime', 'pixar', 'wes', 'miyazaki', 'shinkai', 'vapor'];
+const STYLIZED_STYLES: StyleId[] = ['pixar', 'wes', 'miyazaki', 'shinkai', 'vapor'];
 
 export const extractStockSubject = (brief: string, styleId: StyleId, genre: GenreId): string => {
   if (STYLIZED_STYLES.includes(styleId)) return STYLE_STOCK[styleId];

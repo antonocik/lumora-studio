@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { extractStockSubject, genreById, planProject, regenerateScene, styleById } from '../lib/director';
+import { STYLES, extractStockSubject, genreById, planProject, regenerateScene, styleById } from '../lib/director';
 import { interpretEdit, type EditResult } from '../lib/agent';
 import { fileToUpload } from '../lib/images';
 import { deleteSkill, listSkills, saveProject, saveSkill } from '../lib/storage';
@@ -49,7 +49,7 @@ const randomSeed = (): number => Math.floor(Math.random() * 900000) + 100000;
 
 const QUICK_STARTS = [
   { label: 'Iklan produk', brief: 'Iklan 30 detik untuk kopi susu lokal, hangat dan sinematik.', style: 'cinematic' as const },
-  { label: 'Anime', brief: 'Film pendek anime tentang dua sahabat yang mengejar matahari terakhir musim panas.', style: 'shinkai' as const },
+  { label: 'Animasi keluarga', brief: 'Film pendek animasi tentang dua sahabat yang mengejar matahari terakhir musim panas.', style: 'pixar' as const },
   { label: 'Musik video', brief: 'Musik video synthwave tentang kota yang tidak pernah tidur.', style: 'vapor' as const },
 ];
 
@@ -542,7 +542,7 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
               </button>
               <div className="empty-hints">
                 <span className="mono">4–6 adegan</span>
-                <span className="mono">10 gaya visual</span>
+                <span className="mono">{STYLES.length} gaya visual</span>
                 <span className="mono">ekspor tanpa watermark</span>
               </div>
             </div>

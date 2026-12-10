@@ -1,5 +1,5 @@
 import type { GenreId, Project, StyleId } from '../lib/types';
-import { styleById } from '../lib/director';
+import { STYLES, styleById } from '../lib/director';
 import Showreel from './Showreel';
 import StockImage from './StockImage';
 import {
@@ -68,13 +68,13 @@ const TEMPLATES: Template[] = [
   },
   {
     title: 'Langit Terakhir',
-    genreLabel: 'Anime',
+    genreLabel: 'Animasi keluarga',
     brief:
-      'Film pendek anime tentang dua sahabat yang mengejar matahari terakhir sebelum musim panas berakhir.',
-    styleId: 'shinkai',
-    genre: 'anime',
+      'Film pendek animasi tentang dua sahabat yang mengejar matahari terakhir sebelum musim panas berakhir.',
+    styleId: 'pixar',
+    genre: 'drama',
     seed: 337741,
-    stockQuery: 'anime illustration landscape',
+    stockQuery: 'sunset sky city',
   },
   {
     title: 'Rumah Ibu',
@@ -110,7 +110,6 @@ const TEMPLATES: Template[] = [
 
 const MARQUEE = [
   'Sinematik',
-  'Anime',
   'Pixar 3D',
   'Wes Anderson',
   'Miyazaki',
@@ -167,7 +166,7 @@ const CAPABILITIES = [
 const FAQ = [
   {
     q: 'Benar-benar gratis? Apa rahasianya?',
-    a: 'Ya, 100% gratis. Tidak ada server render dan tidak ada kredit. Visual dimulai dari arsip terbuka Wikimedia Commons. Gaya ilustrasi seperti anime, Pixar, dan vaporwave lalu ditingkatkan ke gambar AI FLUX gratis satu per satu. Musik disintesis browser dan video direkam memakai MediaRecorder.',
+    a: 'Ya, 100% gratis. Tidak ada server render dan tidak ada kredit. Visual dimulai dari arsip terbuka Wikimedia Commons. Gaya ilustrasi seperti Pixar, Wes Anderson, dan vaporwave lalu ditingkatkan ke gambar AI FLUX gratis satu per satu. Musik disintesis browser dan video direkam memakai MediaRecorder.',
   },
   {
     q: 'Kenapa visual AI muncul bertahap?',
@@ -253,7 +252,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
               </div>
               <div className="hero-stats rise" style={{ ['--d' as string]: '0.36s' }}>
                 <div>
-                  <strong>10</strong>
+                  <strong>{STYLES.length}</strong>
                   <span>gaya visual</span>
                 </div>
                 <div>

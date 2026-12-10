@@ -25,7 +25,6 @@ interface AgentPanelProps {
 const SUGGESTIONS = [
   { label: 'Iklan kopi susu', brief: 'Iklan 30 detik untuk kopi susu lokal dari biji pilihan. Hangat, sinematik, dan bikin orang ingin memesan.', style: 'cinematic' as const },
   { label: 'Musik video neon', brief: 'Musik video synthwave tentang kota yang tidak pernah tidur. Neon, hujan, dan lampu jalan yang memantul.', style: 'vapor' as const },
-  { label: 'Anime musim panas', brief: 'Film pendek anime tentang dua sahabat yang mengejar matahari terakhir sebelum musim panas berakhir.', style: 'shinkai' as const },
   { label: 'Drama pulang', brief: 'Drama pendek tentang pulang ke rumah ibu setelah bertahun-tahun pergi. Tenang dan jujur.', style: 'retro' as const },
 ];
 

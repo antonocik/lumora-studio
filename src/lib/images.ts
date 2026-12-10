@@ -191,8 +191,8 @@ export function stockQueriesFor(scene: Scene, project: Project): string[] {
   const queries = [
     scene.stockQuery ?? '',
     (scene.stockQuery ?? '').split(' ').slice(0, 2).join(' '),
-    STYLE_STOCK[project.styleId],
-    GENRE_STOCK[project.genre],
+    STYLE_STOCK[project.styleId] ?? '',
+    GENRE_STOCK[project.genre] ?? '',
   ]
     .map((query) => query.trim())
     .filter((query) => query.length > 1);
