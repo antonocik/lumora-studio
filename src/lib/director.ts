@@ -13,6 +13,13 @@ export interface StyleDef {
   grade: [string, string];
 }
 
+// Every scene prompt carries this so no style drifts toward suggestive imagery.
+export const SAFE_PROMPT =
+  'fully clothed in modest everyday clothing, covered shoulders and knees, non-sexualized, no nudity, no cleavage, no revealing outfit, no suggestive pose';
+
+export const withSafety = (prompt: string): string =>
+  prompt.includes(SAFE_PROMPT) ? prompt : `${prompt}, ${SAFE_PROMPT}`;
+
 export const STYLES: StyleDef[] = [
   {
     id: 'cinematic',
@@ -979,7 +986,7 @@ export function planProject(options: PlanOptions): Project {
       id: makeId(),
       title: beat.title,
       caption: fillSubject(caption, subjectSentence),
-      prompt: `${fillSubject(beat.prompt, subject)}, ${style.prompt}, no text, no watermark, no logo`,
+      prompt: `${fillSubject(beat.prompt, subject)}, ${style.prompt}, ${SAFE_PROMPT}, no text, no watermark, no logo`,
       duration: durations[index],
       shot: beat.shot,
       move: beat.move,
