@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 import { handleAiImage } from './ai-proxy.mjs';
 
 export default defineConfig({
+  // GitHub Pages serves the build from /lumora-studio/
+  base: process.env.BASE_PATH || '/',
   plugins: [
     react(),
     {
