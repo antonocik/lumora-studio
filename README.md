@@ -9,9 +9,9 @@ Lumora adalah pendekatan terbuka ala [Flova.ai](https://www.flova.ai/): brief �
 ## Fitur
 
 - **Agen sutradara** — membaca brief berbahasa Indonesia atau Inggris, mendeteksi genre, memilih gaya visual, lalu menulis enam adegan dengan caption dan prompt sinematik.
-- **Agen yang bisa diedit lewat obrolan** — setelah storyboard jadi, tulis `ganti gaya ke anime`, `9:16`, `4 adegan`, `lebih pendek`, atau `ganti judul jadi Malam Kopi`. Agen menerapkan perubahan ke proyek yang sedang terbuka.
+- **Agen yang bisa diedit lewat obrolan** — setelah storyboard jadi, tulis `ganti gaya ke sinematik`, `9:16`, `4 adegan`, `lebih pendek`, atau `ganti judul jadi Malam Kopi`. Agen menerapkan perubahan ke proyek yang sedang terbuka.
 - **Storyboard editor** — ubah caption, durasi, shot, gerak kamera, prompt, urutan, duplikasi, hapus, dan unggah visual sendiri.
-- **Visual gratis** — arsip terbuka Wikimedia Commons tampil lebih dulu, jadi film langsung bisa diputar. Gaya ilustrasi (anime, Pixar, Wes Anderson, Miyazaki, Shinkai, vaporwave) lalu ditingkatkan ke gambar AI FLUX gratis satu per satu di latar belakang.
+- **Visual gratis** — arsip terbuka Wikimedia Commons tampil lebih dulu, jadi film langsung bisa diputar. Gaya ilustrasi (Pixar, Wes Anderson, Miyazaki, Shinkai, vaporwave) lalu ditingkatkan ke gambar AI FLUX gratis satu per satu di latar belakang.
 - **Skor generatif** — musik disintesis dengan Web Audio API mengikuti mood proyek (hangat, epik, ceria, gelap, tenang).
 - **Ekspor video** — render 720p atau 1080p, 16:9 / 9:16 / 1:1, WebM dengan MediaRecorder dan metadata durasi yang benar. Tanpa watermark.
 - **Penyimpanan lokal** — proyek dan skill tersimpan di IndexedDB perangkat. Tidak ada akun dan tidak ada cloud.

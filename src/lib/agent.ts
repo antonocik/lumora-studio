@@ -15,7 +15,6 @@ const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value));
 
 const STYLE_ALIASES: Array<[RegExp, StyleId]> = [
-  [/anime|manga/, 'anime'],
   [/pixar|3d|cgi/, 'pixar'],
   [/ghibli|miyazaki/, 'miyazaki'],
   [/shinkai|makoto/, 'shinkai'],

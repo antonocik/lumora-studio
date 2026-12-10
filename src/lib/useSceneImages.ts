@@ -32,7 +32,7 @@ function loadImageElement(url: string): Promise<HTMLImageElement> {
   });
 }
 
-const AI_STYLES = new Set(['anime', 'pixar', 'wes', 'miyazaki', 'shinkai', 'vapor']);
+const AI_STYLES = new Set(['pixar', 'wes', 'miyazaki', 'shinkai', 'vapor']);
 
 export function useSceneImages(project: Project | null): SceneImages {
   const [images, setImages] = useState<Map<string, HTMLImageElement>>(new Map());

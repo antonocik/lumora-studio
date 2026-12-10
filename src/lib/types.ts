@@ -4,7 +4,6 @@ export type Mood = 'warm' | 'epic' | 'playful' | 'dark' | 'calm';
 
 export type StyleId =
   | 'cinematic'
-  | 'anime'
   | 'pixar'
   | 'wes'
   | 'miyazaki'
@@ -17,7 +16,6 @@ export type StyleId =
 export type GenreId =
   | 'product'
   | 'music'
-  | 'anime'
   | 'drama'
   | 'travel'
   | 'food'
