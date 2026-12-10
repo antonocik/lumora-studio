@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { getAgentHealth, type AgentHealth } from '../lib/claude';
 import { GENRES, STYLES, genreById, styleById } from '../lib/director';
-import type { GenreId, Project, Skill, StudioSettings } from '../lib/types';
-import { CheckIcon, ChevronDownIcon, PlusIcon, SparkIcon, TrashIcon, WandIcon } from './icons';
+import { totalDuration, type GenreId, type Project, type Skill, type StudioSettings } from '../lib/types';
+import { CheckIcon, ChevronDownIcon, PlusIcon, SparkIcon, WandIcon } from './icons';
 
 interface AgentMessage {
   id: string;
@@ -17,6 +17,7 @@ interface AgentPanelProps {
   onSettingsChange: (patch: Partial<StudioSettings>) => void;
   onGenerate: () => Promise<string | void>;
   loadingCount: number;
+  readyCount: number;
   skills: Skill[];
   onSaveSkill: () => void;
   onApplySkill: (skill: Skill) => void;
@@ -39,7 +40,7 @@ const STEPS = [
 const GREETING: AgentMessage = {
   id: 'greeting',
   role: 'agent',
-  text: 'Halo, aku agen sutradaramu. Tulis satu paragraf tentang film yang kamu inginkan — aku akan menyusun storyboard, caption, dan deskripsi visual. Kalau server memakai Claude, aku berpikir dengan Claude; tanpa key, aku memakai aturan lokal. Visual diambil dari Wikimedia Commons dan filmnya dirender di browsermu.',
+  text: 'Tulis brief produksi: subjek, audiens, durasi, dan suasana yang kamu inginkan. Saya akan menyusun struktur cerita, caption, dan arahan visual yang siap dieksekusi. Tanpa API key, director engine lokal tetap bekerja; dengan Claude, saya memakai model server.',
 };
 
 export default function AgentPanel({
@@ -48,6 +49,7 @@ export default function AgentPanel({
   onSettingsChange,
   onGenerate,
   loadingCount,
+  readyCount,
   skills,
   onSaveSkill,
   onApplySkill,
@@ -86,7 +88,7 @@ export default function AgentPanel({
       {
         id: `done-${project.id}`,
         role: 'agent',
-        text: `Storyboard siap: ${project.scenes.length} adegan dengan gaya ${style.name}. Visual Wikimedia Commons sedang dimuat — kamu bisa mengedit caption, durasi, atau deskripsi visual di panel kanan.`,
+        text: `Storyboard siap: ${project.scenes.length} adegan dengan gaya ${style.name}. Visual Commons sedang dimuat — caption, durasi, dan arahan visual bisa diedit di inspector.`,
         meta: `${project.scenes.length} adegan · ${project.aspect} · ${project.target} detik`,
       },
     ]);
@@ -96,6 +98,7 @@ export default function AgentPanel({
 
   const runGenerate = async () => {
     if (!settings.brief.trim() || thinking) return;
+    const hadProject = Boolean(project);
     const brief = settings.brief.trim();
     setMessages((previous) => [
       ...previous,
@@ -118,14 +121,14 @@ export default function AgentPanel({
       setThinking(false);
       setStepIndex(0);
       onSettingsChange({ brief: '' });
-      if (note) {
+      if (note && hadProject) {
         setMessages((previous) => [
           ...previous,
           {
             id: `edit-${Date.now()}`,
             role: 'agent',
             text: note,
-            meta: 'storyboard diperbarui',
+            meta: 'Storyboard diperbarui',
           },
         ]);
       }
@@ -137,7 +140,7 @@ export default function AgentPanel({
         {
           id: `error-${Date.now()}`,
           role: 'agent',
-          text: 'Agen gagal menyelesaikan permintaan. Coba lagi sebentar.',
+          text: 'Director gagal menyelesaikan permintaan. Coba lagi sebentar.',
           meta: 'gagal',
         },
       ]);
@@ -154,10 +157,12 @@ export default function AgentPanel({
   const claudeReady = health?.configured === true;
   const claudeStatus =
     health === undefined
-      ? 'memeriksa Claude…'
+      ? 'memeriksa server…'
       : claudeReady
-        ? 'Claude siap · agen aktif'
-        : 'Claude belum aktif · fallback lokal';
+        ? 'Claude aktif · server'
+        : 'Director lokal · tanpa API key';
+  const totalScenes = project?.scenes.length ?? 0;
+  const visualPercent = totalScenes > 0 ? Math.round((readyCount / totalScenes) * 100) : 0;
 
   return (
     <aside className="agent">
@@ -166,27 +171,38 @@ export default function AgentPanel({
           <SparkIcon size={17} />
         </div>
         <div className="agent-id">
-          <strong>Agen Sutradara</strong>
+          <strong>Lumora Director</strong>
           <span title={health?.model}>
             <i className="agent-online" data-off={!claudeReady} /> {claudeStatus}
           </span>
         </div>
-        <span className="agent-badge mono">CLAUDE</span>
+        {claudeReady && <span className="agent-badge mono">CLAUDE</span>}
       </header>
 
-      {loadingCount > 0 && (
-        <div className="agent-loading">
-          <span className="spinner" />
-          Memuat visual {project ? project.scenes.length - loadingCount + 1 : 1}/
-          {project?.scenes.length ?? 0}
-          <span className="agent-loading-note">arsip Commons</span>
+      {project && (
+        <div className="agent-project">
+          <div className="agent-project-head">
+            <span className="mono">Production</span>
+            <span className="mono">
+              {loadingCount > 0 ? 'Memuat visual' : 'Visual siap'}
+            </span>
+          </div>
+          <strong>{project.name}</strong>
+          <div className="agent-project-meta">
+            <span>{style.name}</span>
+            <span>{project.aspect}</span>
+            <span>{totalDuration(project).toFixed(0)}s</span>
+          </div>
+          <div className="agent-progress" aria-label={`${visualPercent}% visual siap`}>
+            <i style={{ width: `${visualPercent}%` }} />
+          </div>
         </div>
       )}
 
-      <div className="agent-log" ref={logRef}>
+      <div className="agent-log" ref={logRef} aria-live="polite">
         {messages.map((message) => (
           <div className={`bubble bubble-${message.role}`} key={message.id}>
-            {message.role === 'agent' && <span className="bubble-label mono">Agen</span>}
+            <span className="bubble-label mono">{message.role === 'agent' ? 'Director' : 'Brief'}</span>
             <p>{message.text}</p>
             {message.meta && <span className="bubble-meta mono">{message.meta}</span>}
           </div>
@@ -194,7 +210,7 @@ export default function AgentPanel({
 
         {thinking && (
           <div className="bubble bubble-agent bubble-steps">
-            <span className="bubble-label mono">Agen · bekerja</span>
+            <span className="bubble-label mono">Director · bekerja</span>
             <ul>
               {STEPS.map((step, index) => (
                 <li
@@ -227,6 +243,10 @@ export default function AgentPanel({
         </div>
 
         <div className="composer-box">
+          <div className="composer-head">
+            <span className="mono">Creative brief</span>
+            <span className="mono">{claudeReady ? 'CLAUDE' : 'LOCAL'}</span>
+          </div>
           <textarea
             ref={textareaRef}
             className="composer-input"
@@ -238,7 +258,7 @@ export default function AgentPanel({
                 void runGenerate();
               }
             }}
-            placeholder="Contoh: Iklan 30 detik untuk kopi susu lokal, hangat dan sinematik…"
+            placeholder="Contoh: Iklan 30 detik untuk kopi susu lokal. Audiens dewasa muda, hangat, sinematik, tanpa klise…"
             rows={3}
             maxLength={500}
           />
@@ -320,14 +340,14 @@ export default function AgentPanel({
           </div>
           <button className="btn btn-primary btn-block composer-send" onClick={() => void runGenerate()} disabled={thinking || !settings.brief.trim()}>
             {thinking ? <span className="spinner" /> : <WandIcon size={16} />}
-            {thinking ? 'Menyusun…' : project ? 'Rancang ulang' : 'Rancang storyboard'}
+            {thinking ? 'Menyusun…' : project ? 'Perbarui storyboard' : 'Rancang storyboard'}
           </button>
-          <span className="composer-hint mono">⌘ + Enter untuk merancang</span>
+          <span className="composer-hint mono">⌘ + Enter · kirim brief</span>
         </div>
 
         <div className="skills">
           <button className="skills-toggle" onClick={() => setSkillsOpen((open) => !open)}>
-            <span className="mono">Skill tersimpan</span>
+            <span className="mono">Preset produksi</span>
             <span className="skills-count">{skills.length}</span>
             <ChevronDownIcon size={12} className={skillsOpen ? 'rotated' : ''} />
           </button>
@@ -335,7 +355,7 @@ export default function AgentPanel({
             <div className="skills-body">
               {skills.length === 0 && (
                 <p className="skills-empty">
-                  Simpan kombinasi gaya, rasio, dan genre favoritmu supaya bisa dipakai lagi.
+                  Simpan kombinasi gaya, rasio, dan genre untuk produksi berikutnya.
                 </p>
               )}
               <div className="skills-list">
@@ -359,7 +379,7 @@ export default function AgentPanel({
                 ))}
               </div>
               <button className="btn btn-ghost btn-sm btn-block" onClick={onSaveSkill}>
-                <PlusIcon size={13} /> Simpan pengaturan saat ini
+                <PlusIcon size={13} /> Simpan preset saat ini
               </button>
             </div>
           )}

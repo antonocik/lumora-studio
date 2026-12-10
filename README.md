@@ -8,11 +8,10 @@ Lumora adalah pendekatan terbuka ala [Flova.ai](https://www.flova.ai/): brief �
 
 ## Fitur
 
-- **Agen Claude (opsional)** — bila server dikonfigurasi dengan `ANTHROPIC_API_KEY`, Claude menyusun judul, caption, dan deskripsi visual dari brief, lalu memperhalus caption/prompt saat kamu mengedit lewat obrolan.
-- **Fallback lokal** — tanpa key, agen aturan lokal tetap membuat storyboard dan menerapkan perintah seperti `ganti gaya ke sinematik`, `9:16`, `4 adegan`, `lebih pendek`, atau `ganti judul jadi Malam Kopi`.
-- **Storyboard editor** — ubah caption, durasi, shot, gerak kamera, deskripsi visual, urutan, duplikasi, hapus, dan unggah visual sendiri.
-- **Visual arsip terbuka** — foto dan ilustrasi dari Wikimedia Commons, lengkap dengan kredit di panel Adegan. Tidak ada generator gambar AI dan tidak ada watermark layanan.
-- **Skor generatif** — musik disintesis dengan Web Audio API mengikuti mood proyek (hangat, epik, ceria, gelap, tenang).
+- **Director Claude (opsional)** — bila server dikonfigurasi dengan `ANTHROPIC_API_KEY`, Claude menyusun judul, caption, arahan visual, dan kueri arsip dari brief, lalu memperhalusnya saat kamu mengedit lewat brief.
+- **Director lokal** — tanpa key, director engine lokal tetap membuat storyboard dan menerapkan perintah seperti `ganti gaya ke sinematik`, `9:16`, `4 adegan`, `lebih pendek`, atau `ganti judul jadi Malam Kopi`.
+- **Inspector bertab** — Visual, Teks, Gerak, dan Proyek. Ubah caption, durasi, shot, gerak kamera, arahan visual, urutan, duplikasi, hapus, dan unggah visual sendiri.
+- **Visual arsip terbuka** — foto dan ilustrasi dari Wikimedia Commons, diranking berdasarkan relevansi, rasio, dan resolusi, lengkap dengan kredit di inspector. Tidak ada generator gambar AI dan tidak ada watermark layanan.- **Skor generatif** — musik disintesis dengan Web Audio API mengikuti mood proyek (hangat, epik, ceria, gelap, tenang).
 - **Ekspor video** — render 720p atau 1080p, 16:9 / 9:16 / 1:1, WebM dengan MediaRecorder dan metadata durasi yang benar. Tanpa watermark.
 - **Penyimpanan lokal** — proyek dan skill tersimpan di localStorage; unggahan visual di IndexedDB. Tidak ada akun dan tidak ada cloud.
 - **Responsif** — layout desktop tiga panel dan tab Agen / Pratinjau / Cerita / Adegan di ponsel.
@@ -50,7 +49,7 @@ export ANTHROPIC_BASE_URL="https://api.anthropic.com"
 npm start
 ```
 
-Tanpa `ANTHROPIC_API_KEY`, aplikasi tetap berjalan penuh memakai agen lokal. Panel agen menampilkan status **Claude belum aktif · fallback lokal**. Proxy membatasi 20 permintaan per 10 menit per alamat IP agar key server tidak disalahgunakan.
+Tanpa `ANTHROPIC_API_KEY`, aplikasi tetap berjalan penuh memakai agen lokal. Panel director menampilkan status **Director lokal · tanpa API key**. Proxy membatasi 20 permintaan per 10 menit per alamat IP agar key server tidak disalahgunakan.
 
 ### Hosting statis
 
@@ -74,6 +73,7 @@ Brief
 | Klien Claude | `src/lib/claude.ts` |
 | Proxy Claude | `agent-proxy.mjs`, `server.mjs`, `vite.config.ts` |
 | Visual | `src/lib/images.ts`, `src/lib/useSceneImages.ts` |
+| Shell studio | `src/components/Studio.tsx`, `src/components/Inspector.tsx` |
 | Render | `src/lib/render.ts` |
 | Musik | `src/lib/audio.ts` |
 | Ekspor | `src/lib/recorder.ts` |

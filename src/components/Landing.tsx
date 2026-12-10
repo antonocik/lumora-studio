@@ -123,50 +123,50 @@ const MARQUEE = [
 const CAPABILITIES = [
   {
     icon: SparkIcon,
-    title: 'Agen sutradara',
-    text: 'Satu paragraf brief dipecah jadi struktur cerita, beat, dan niat visual yang jelas.',
+    title: 'Director engine',
+    text: 'Satu brief dipecah menjadi struktur cerita, beat, dan arahan visual yang bisa dieksekusi.',
   },
   {
     icon: LayersIcon,
-    title: 'Storyboard otomatis',
+    title: 'Storyboard terstruktur',
     text: 'Empat sampai enam adegan dengan durasi, shot, dan gerak kamera yang sudah ditata.',
   },
   {
     icon: WandIcon,
-    title: 'Caption & arahan visual',
-    text: 'Agen menulis caption dan deskripsi visual yang disesuaikan dengan gaya dan subjekmu.',
+    title: 'Arahan visual',
+    text: 'Caption dan visual direction ditulis spesifik untuk subjek, audiens, dan gaya produksi.',
   },
   {
     icon: ImageIcon,
-    title: 'Visual arsip terbuka',
-    text: 'Foto dan ilustrasi dari Wikimedia Commons, lengkap dengan kredit. Tanpa watermark.',
+    title: 'Visual arsip berlisensi',
+    text: 'Foto dan ilustrasi Wikimedia Commons, lengkap dengan kredit dan lisensi. Tanpa watermark.',
   },
   {
     icon: MusicIcon,
-    title: 'Musik generatif',
+    title: 'Skor generatif',
     text: 'Skor ambient disintesis langsung di browser dengan Web Audio. Bebas royalti.',
   },
   {
     icon: SlidersIcon,
-    title: 'Editor adegan',
-    text: 'Ubah caption, prompt, durasi, dan gerak kamera. Unggah visual sendiri bila mau.',
+    title: 'Kontrol adegan',
+    text: 'Atur caption, visual direction, durasi, shot, dan gerak kamera per adegan.',
   },
   {
     icon: DownloadIcon,
-    title: 'Ekspor WebM',
+    title: 'Master WebM',
     text: 'Render 720p atau 1080p, 30 fps, langsung dari canvas. Tanpa watermark.',
   },
   {
     icon: GridIcon,
-    title: 'Proyek & skill',
-    text: 'Simpan proyek dan gaya favoritmu di perangkat. Tidak ada akun, tidak ada cloud.',
+    title: 'Workspace lokal',
+    text: 'Proyek dan preset tersimpan di perangkat. Tidak ada akun, tidak ada cloud.',
   },
 ];
 
 const FAQ = [
   {
     q: 'Benar-benar gratis? Apa rahasianya?',
-    a: 'Ya, gratis. Tidak ada server render dan tidak ada kredit. Agen cerita memakai Claude bila server dikonfigurasi; tanpa key, aturan lokal tetap jalan. Visual diambil dari Wikimedia Commons, musik disintesis browser, dan video direkam memakai MediaRecorder.',
+    a: 'Ya, gratis. Tidak ada server render dan tidak ada kredit. Director engine memakai Claude bila server dikonfigurasi; tanpa key, aturan lokal tetap jalan. Visual diambil dari Wikimedia Commons, musik disintesis browser, dan video direkam memakai MediaRecorder.',
   },
   {
     q: 'Dari mana visualnya?',
@@ -174,7 +174,7 @@ const FAQ = [
   },
   {
     q: 'Butuh akun atau API key?',
-    a: 'Tidak untuk memakai Lumora. Tidak ada login, kartu kredit, atau key di browser. Claude adalah fitur opsional yang hanya dikonfigurasi pemilik server lewat ANTHROPIC_API_KEY; tanpa itu agen lokal tetap bekerja.',
+    a: 'Tidak untuk memakai Lumora. Tidak ada login, kartu kredit, atau key di browser. Claude adalah fitur opsional yang hanya dikonfigurasi pemilik server lewat ANTHROPIC_API_KEY; tanpa itu director lokal tetap bekerja.',
   },
   {
     q: 'Format videonya apa? Bisa diedit?',
@@ -190,7 +190,7 @@ const FAQ = [
   },
   {
     q: 'Ke mana data saya pergi?',
-    a: 'Brief, storyboard, dan proyek disimpan di localStorage browser-mu. Brief dikirim ke Claude hanya jika agen Claude aktif di server; tanpa key, semuanya diproses lokal. Visual diambil dari Wikimedia Commons. Tidak ada akun dan tidak ada database pengguna.',
+    a: 'Brief, storyboard, dan proyek disimpan di localStorage browser-mu. Brief dikirim ke Claude hanya jika Claude aktif di server; tanpa key, semuanya diproses lokal. Visual diambil dari Wikimedia Commons. Tidak ada akun dan tidak ada database pengguna.',
   },
 ];
 
@@ -204,7 +204,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
               <ClapperIcon size={17} />
             </span>
             <span className="brand-name">Lumora</span>
-            <span className="brand-tag">FILM AGENT</span>
+            <span className="brand-tag">FILM STUDIO</span>
           </a>
           <nav className="nav-links" aria-label="Navigasi utama">
             <a href="#galeri">Galeri</a>
@@ -230,7 +230,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
           <div className="shell hero-grid">
             <div className="hero-copy">
               <span className="eyebrow rise" style={{ ['--d' as string]: '0.05s' }}>
-                Agen film · Claude opsional · berjalan di browser
+                Studio film berbasis browser · director engine · Claude opsional
               </span>
               <h1 className="display hero-title rise" style={{ ['--d' as string]: '0.12s' }}>
                 Ide jadi film.
@@ -238,8 +238,8 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
                 <em>Tanpa kru.</em>
               </h1>
               <p className="hero-sub rise" style={{ ['--d' as string]: '0.2s' }}>
-                Lumora menulis storyboard, memilih visual, menata musik, dan merender videomu —
-                semuanya di satu ruang kerja. Tanpa login. Tanpa kredit. Tanpa watermark.
+                Lumora mengubah brief menjadi storyboard, visual arsip berlisensi, skor musik,
+                dan master WebM — dalam satu ruang kerja. Tanpa login. Tanpa kredit. Tanpa watermark.
               </p>
               <div className="hero-actions rise" style={{ ['--d' as string]: '0.28s' }}>
                 <button className="btn btn-primary" onClick={() => onStart()}>
@@ -395,7 +395,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
                 </h2>
               </div>
               <p className="section-aside">
-                Tidak ada timeline rumit. Agen yang mengurus urutan kerja, kamu yang mengambil
+                Tidak ada timeline rumit. Director yang mengurus urutan kerja, kamu yang mengambil
                 keputusan kreatif.
               </p>
             </div>
@@ -407,8 +407,8 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
                   note: 'contoh: iklan kopi susu lokal, hangat dan sinematik',
                 },
                 {
-                  title: 'Agen menyusun',
-                  text: 'Claude atau agen lokal menyusun genre, gaya visual, jumlah adegan, shot, caption, dan deskripsi visual.',
+                  title: 'Director menyusun',
+                  text: 'Director engine menyusun genre, gaya visual, jumlah adegan, shot, caption, dan arahan visual.',
                   note: '4–6 adegan · struktur cerita · caption',
                 },
                 {
@@ -439,7 +439,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
               <div>
                 <span className="eyebrow">Kemampuan</span>
                 <h2 className="display section-title">
-                  Delapan hal yang <em>dikerjakan agen.</em>
+                  Alur produksi, <em>dari brief sampai master.</em>
                 </h2>
               </div>
               <p className="section-aside">
@@ -596,7 +596,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
             </span>
             <div>
               <span className="brand-name">Lumora</span>
-              <p>Studio film di browsermu. Agen Claude opsional.</p>
+              <p>Studio film di browser. Director engine lokal; Claude opsional.</p>
             </div>
           </div>
           <div className="footer-links">
@@ -610,7 +610,7 @@ export default function Landing({ onStart, recent, onOpenProject, onDeleteProjec
             <span className="footer-heart">
               <HeartIcon size={13} /> React · Canvas · Web Audio
             </span>
-            <span className="mono">Visual: Wikimedia Commons · Agen: Claude (opsional)</span>
+            <span className="mono">Visual: Wikimedia Commons · Director: lokal / Claude (opsional)</span>
           </div>
         </div>
         <div className="shell footer-bottom">

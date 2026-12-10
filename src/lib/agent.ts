@@ -109,6 +109,6 @@ export function interpretEdit(raw: string, project: Project): EditResult | null 
 
   return {
     ...result,
-    note: `Siap — ${parts.join(', ')}. Preview dan storyboard sudah diperbarui.`,
+    note: `Diperbarui: ${parts.join(' · ')}. Storyboard dan pratinjau sudah disesuaikan.`,
   };
 }

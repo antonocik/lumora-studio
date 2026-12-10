@@ -20,7 +20,7 @@ export interface SceneImages {
 
 function sceneSignature(scene: Scene): string {
   const source = scene.uploadId ?? (scene.uploadUrl ? 'upload' : 'none');
-  return `${scene.id}:${scene.seed}:${source}:${scene.stockQuery ?? ''}`;
+  return `${scene.id}:${scene.seed}:${source}:${scene.visualQuery ?? ''}:${scene.stockQuery ?? ''}`;
 }
 
 function loadImageElement(url: string): Promise<HTMLImageElement> {

@@ -55,6 +55,17 @@ function cleanText(value: unknown, fallback: string, max: number): string {
   return text ? text.slice(0, max) : fallback;
 }
 
+function cleanQuery(value: unknown, fallback: string): string {
+  if (typeof value !== 'string') return fallback;
+  const text = value
+    .replace(/["“”'’]/g, '')
+    .replace(/^(photo|image|picture|stock|footage)\s+(of|from)\s+/i, '')
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text ? text.slice(0, 80) : fallback;
+}
+
 export async function planWithClaude(base: Project, brief: string): Promise<Project | null> {
   const data = await postAgent({
     task: 'plan',
@@ -76,11 +87,17 @@ export async function planWithClaude(base: Project, brief: string): Promise<Proj
     const item = items[index];
     if (!item || typeof item !== 'object') return scene;
     const record = item as Record<string, unknown>;
+    const visualQuery = cleanQuery(
+      record.visualQuery,
+      scene.visualQuery ?? scene.stockQuery ?? '',
+    );
     return {
       ...scene,
       title: cleanText(record.title, scene.title, 60),
       caption: cleanText(record.caption, scene.caption, 140),
       prompt: cleanText(record.prompt, scene.prompt, 500),
+      visualQuery,
+      stockQuery: visualQuery || scene.stockQuery,
     };
   });
 
@@ -104,11 +121,12 @@ export async function refineWithClaude(project: Project, instruction: string): P
       genre: project.genre,
       genreName: genreById(project.genre).name,
       aspect: project.aspect,
-      scenes: project.scenes.map(({ id, title, caption, prompt }) => ({
+      scenes: project.scenes.map(({ id, title, caption, prompt, visualQuery, stockQuery }) => ({
         id,
         title,
         caption,
         prompt,
+        visualQuery: visualQuery ?? stockQuery ?? '',
       })),
     },
   });
@@ -126,10 +144,16 @@ export async function refineWithClaude(project: Project, instruction: string): P
     const item = byId.get(scene.id) ?? items[index];
     if (!item || typeof item !== 'object') return scene;
     const record = item as Record<string, unknown>;
+    const visualQuery = cleanQuery(
+      record.visualQuery,
+      scene.visualQuery ?? scene.stockQuery ?? '',
+    );
     return {
       ...scene,
       caption: cleanText(record.caption, scene.caption, 140),
       prompt: cleanText(record.prompt, scene.prompt, 500),
+      visualQuery,
+      stockQuery: visualQuery || scene.stockQuery,
     };
   });
 
