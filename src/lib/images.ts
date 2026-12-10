@@ -1,4 +1,4 @@
-import { GENRE_STOCK, STYLE_STOCK } from './director';
+import { GENRE_STOCK, STYLE_STOCK, withSafety } from './director';
 import type { Aspect, Project, Scene } from './types';
 
 const DB_NAME = 'lumora-media';
@@ -65,7 +65,7 @@ export const imageDims = (aspect: Aspect): [number, number] => {
 export function imageUrlFor(scene: Scene, project: Project): string {
   const [width, height] = imageDims(project.aspect);
   const params = new URLSearchParams({
-    prompt: scene.prompt.replace(/\s+/g, ' ').slice(0, 900),
+    prompt: withSafety(scene.prompt).replace(/\s+/g, ' ').slice(0, 900),
     width: String(width),
     height: String(height),
     seed: String(scene.seed),
