@@ -34,7 +34,11 @@ Useful checks: `scripts/export-check.mjs`, `scripts/player-check.mjs`, `scripts/
 - Stock queries must be specific enough to avoid junk (e.g. use `latte art`, `Joglo house`, `Prague old town dawn`).
 
 ## GitHub publishing
-- Local `main` has the complete app; remote is set to `https://github.com/antonocik/lumora-studio.git`.
-- The available `GITHUB_TOKEN` is read-only: `POST /user/repos` and `git push` return 403. Do not retry blindly.
-- To publish, the account owner must create an empty public repo `antonocik/lumora-studio` (or grant Administration/Contents write), then run:
-  `git push -u origin main`
+- Remote: `https://github.com/antonocik/lumora-studio.git`, Pages at
+  `https://antonocik.github.io/lumora-studio/`.
+- `.github/workflows/pages.yml` builds with `BASE_PATH=/lumora-studio/` and
+  `VITE_AI_PROXY=''`, then deploys `dist/` through `actions/deploy-pages`. Pages is
+  configured with `build_type=workflow`, so pushing to `main` is the whole deploy.
+- `BASE_PATH` keeps local `npm run dev` at `/`; only the Pages build is prefixed.
+- With the proxy disabled the `/api/ai-image` upgrade is skipped and scenes keep
+  their Wikimedia stock visual, which is what the static site can actually serve.

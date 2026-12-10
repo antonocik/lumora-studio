@@ -6,6 +6,8 @@ const DB_VERSION = 1;
 const IMAGE_STORE = 'images';
 const UPLOAD_STORE = 'uploads';
 const AI_INTERVAL = 46_000;
+// Empty on static hosting: there is no same-origin proxy, so scenes keep their stock visual.
+const AI_PROXY = import.meta.env.VITE_AI_PROXY ?? '/api/ai-image';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -68,7 +70,7 @@ export function imageUrlFor(scene: Scene, project: Project): string {
     height: String(height),
     seed: String(scene.seed),
   });
-  return `/api/ai-image?${params.toString()}`;
+  return AI_PROXY ? `${AI_PROXY}?${params.toString()}` : '';
 }
 
 /* ------------------------------------------------------------------ */
@@ -296,6 +298,7 @@ export function loadAiImage(scene: Scene, project: Project, signal?: AbortSignal
   const task = async (): Promise<string> => {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     const url = imageUrlFor(scene, project);
+    if (!url) throw new Error('AI image tidak tersedia di hosting statis');
     const cached = await idbGet<Blob>(IMAGE_STORE, url);
     if (cached) return URL.createObjectURL(cached);
 
