@@ -39,7 +39,7 @@ export const STYLES: StyleDef[] = [
     name: 'Anime',
     tagline: 'Cel shading, key visual, vivid',
     prompt:
-      'anime key visual, hand-drawn cel shading, vibrant colors, detailed painted background, dramatic sky, dynamic composition',
+      'wholesome anime film still, hand-drawn cel shading, vibrant colors, detailed painted background, dramatic sky, dynamic composition',
     palette: ['#141a3a', '#ff6b6b', '#7fd1ff'],
     accent: '#8fe3ff',
     captionFont: 'grotesk',
