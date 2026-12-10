@@ -40,6 +40,8 @@ export interface Scene {
   uploadId?: string;
   imageUrl?: string;
   imageStatus?: 'idle' | 'loading' | 'ready' | 'error';
+  /** English search phrase chosen by the director for the Commons archive. */
+  visualQuery?: string;
   stockQuery?: string;
   stockCredit?: string;
   stockCreditUrl?: string;

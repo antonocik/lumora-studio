@@ -22,10 +22,12 @@ Lumora Studio — free browser-native film studio (Flova-like): brief → storyb
 Useful checks: `scripts/export-check.mjs`, `scripts/player-check.mjs`, `scripts/studio-check.mjs`, `scripts/mobile-check.mjs`.
 
 ## Architecture
-- `src/lib/director.ts` — brief → genre/style/6 scenes; `extractStockSubject` picks Wikimedia queries; local fallback.
+- `src/lib/director.ts` — brief → genre/style/6 scenes; `extractStockSubject` picks Wikimedia queries; local fallback sets `visualQuery`.
+- `src/components/Studio.tsx` — three-panel workspace with production rail (Brief → Storyboard → Visual → Export).
+- `src/components/Inspector.tsx` — tabbed scene inspector: Visual, Teks, Gerak, Proyek.
 - `src/lib/claude.ts` — client plan/refine calls to `/api/agent`, with health cache and null fallback.
 - `src/lib/agent.ts` — local edit parser (`ganti gaya`, `9:16`, `4 adegan`, `lebih pendek`, `ganti judul`).
-- `src/lib/images.ts` — Wikimedia Commons search with cache and top-4 relevance pool; uploads in IndexedDB.
+- `src/lib/images.ts` — Wikimedia Commons search with cache and a relevance/ratio/resolution-ranked top-6 pool; uploads in IndexedDB.
 - `src/lib/useSceneImages.ts` — stock/upload only; marks failure, no AI image upgrade.
 - `src/lib/render.ts` — canvas compositor (cover crop, Ken Burns, grade, grain, captions, letterbox).
 - `src/lib/audio.ts` — generative Web Audio score.
@@ -37,7 +39,8 @@ Useful checks: `scripts/export-check.mjs`, `scripts/player-check.mjs`, `scripts/
 - Wikimedia photos: license and credit are shown in the scene inspector.
 - No AI image generation, no FLUX, no watermark in exported video.
 - Stock queries must be specific enough to avoid junk (e.g. use `latte art`, `Joglo house`, `Prague old town dawn`).
-- Editing “Deskripsi visual” updates `stockQuery` and refetches the Commons visual.
+- Editing “Arahan visual” updates `visualQuery` + `stockQuery` and refetches the Commons visual.
+- `visualQuery` is the English Commons search phrase. Claude returns one per scene; local planning falls back to the style/genre subject.
 
 ## GitHub publishing
 - Remote: `https://github.com/antonocik/lumora-studio.git`, Pages at

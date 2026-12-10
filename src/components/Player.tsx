@@ -170,8 +170,11 @@ export default function Player({
   return (
     <section className="player">
       <div className="player-head">
-        <span className="mono player-label">Pratinjau</span>
+        <span className="mono player-label">Program monitor</span>
         <div className="player-head-right">
+          <span className="mono player-format">
+            {width}×{height} · 30 FPS
+          </span>
           <span className="player-status">
             {loadingCount > 0 ? (
               <>
@@ -206,7 +209,7 @@ export default function Player({
           )}
           {loadingCount > 0 && (
             <div className="player-loading">
-              <span className="spinner" /> Membuat {loadingCount} visual…
+              <span className="spinner" /> Menyiapkan {loadingCount} visual…
             </div>
           )}
         </div>

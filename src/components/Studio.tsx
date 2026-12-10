@@ -88,6 +88,10 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
   const loadingCount = project
     ? project.scenes.filter((scene) => statuses[scene.id] === 'loading').length
     : 0;
+  const readyCount = project
+    ? project.scenes.filter((scene) => statuses[scene.id] === 'ready').length
+    : 0;
+  const visualsReady = project !== null && readyCount === project.scenes.length;
 
   useEffect(() => {
     if (!project) return;
@@ -170,6 +174,7 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
         prompt: scene.prompt.includes(oldStyle.prompt)
           ? scene.prompt.replace(oldStyle.prompt, newStyle.prompt)
           : `${scene.prompt}, ${newStyle.prompt}`,
+        visualQuery: stockQuery,
         stockQuery,
       }));
     }
@@ -216,7 +221,7 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
           const refined = await refineWithClaude(next, brief);
           if (refined) {
             setProject(refined);
-            return `${edit.note} Claude memperhalus caption dan prompt.`;
+            return `${edit.note} Director memperbarui caption dan arahan visual.`;
           }
         }
         return edit.note;
@@ -225,9 +230,9 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
       const refined = await refineWithClaude(project, brief);
       if (refined) {
         setProject(refined);
-        return 'Claude memperbarui caption dan prompt sesuai instruksimu.';
+        return 'Director memperbarui caption dan arahan visual sesuai instruksimu.';
       }
-      return 'Aku belum yakin dengan perintah itu. Coba sebut gaya, rasio, durasi, jumlah adegan, atau minta caption lebih puitis.';
+      return 'Saya belum menemukan perubahan yang jelas. Sebut gaya, rasio, durasi, jumlah adegan, atau minta caption lebih tajam.';
     }
 
     const planned = planProject({
@@ -251,8 +256,8 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
     }));
     if (window.innerWidth <= 1100) setTab('preview');
     return enhanced
-      ? 'Claude menyusun storyboard. Visual diambil dari Wikimedia Commons.'
-      : 'Storyboard lokal siap. Visual diambil dari Wikimedia Commons.';
+      ? 'Director menyusun storyboard. Visual dicari dari Wikimedia Commons.'
+      : 'Storyboard lokal siap. Visual dicari dari Wikimedia Commons.';
   };
 
   const updateProject = (patch: Partial<Project>) => {
@@ -487,6 +492,36 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
         </div>
       </header>
 
+      {project && (
+        <div className="studio-rail" aria-label="Alur produksi">
+          <div className="rail-step" data-state="done">
+            <span className="rail-index mono">01</span>
+            <span>Brief</span>
+          </div>
+          <i className="rail-line" />
+          <div className="rail-step" data-state="done">
+            <span className="rail-index mono">02</span>
+            <span>Storyboard</span>
+          </div>
+          <i className="rail-line" />
+          <div className="rail-step" data-state={visualsReady ? 'done' : 'active'}>
+            <span className="rail-index mono">03</span>
+            <span>Visual</span>
+            <span className="rail-count mono">
+              {readyCount}/{project.scenes.length}
+            </span>
+          </div>
+          <i className="rail-line" />
+          <div className="rail-step" data-state={visualsReady ? 'active' : 'todo'}>
+            <span className="rail-index mono">04</span>
+            <span>{visualsReady ? 'Siap ekspor' : 'Ekspor'}</span>
+          </div>
+          <span className="rail-save mono">
+            {saving ? 'Menyimpan…' : 'Autosaved'} · {project.aspect}
+          </span>
+        </div>
+      )}
+
       <div className="studio-body">
         <AgentPanel
           project={project}
@@ -494,6 +529,7 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
           onSettingsChange={(patch) => setSettings((previous) => ({ ...previous, ...patch }))}
           onGenerate={handleGenerate}
           loadingCount={loadingCount}
+          readyCount={readyCount}
           skills={skills}
           onSaveSkill={handleSaveSkill}
           onApplySkill={handleApplySkill}
@@ -527,11 +563,11 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
             <div className="center-empty">
               <span className="eyebrow">Studio</span>
               <h2 className="display">
-                Mulai dari <em>satu kalimat.</em>
+                Mulai dari <em>brief.</em>
               </h2>
               <p>
-                Tulis brief di panel agen, pilih gaya, lalu biarkan agen menyusun storyboard,
-                visual, dan musiknya. Semua diproses di browsermu.
+                Tulis arahan produksi di panel director. Lumora menyusun struktur cerita,
+                memilih visual arsip, menata musik, dan menyiapkan ekspor — semuanya di browser.
               </p>
               <div className="empty-quick">
                 {QUICK_STARTS.map((item) => (
@@ -557,10 +593,9 @@ export default function Studio({ initialProject, initialBrief, notify, onExit }:
                 <WandIcon size={14} /> Tulis brief sendiri
               </button>
               <div className="empty-hints">
-                <span className="mono">4–6 adegan</span>
-                <span className="mono">{STYLES.length} gaya visual</span>
-                <span className="mono">ekspor tanpa watermark</span>
-              </div>
+                <span className="mono">Director engine</span>
+                <span className="mono">Visual Commons</span>
+                <span className="mono">Ekspor WebM</span>              </div>
             </div>
           )}
         </div>

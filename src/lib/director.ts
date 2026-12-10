@@ -912,6 +912,7 @@ export function planProject(options: PlanOptions): Project {
       move: beat.move,
       seed: seedBase + index * 137,
       imageStatus: 'idle',
+      visualQuery: stockBase,
       stockQuery: stockBase,
     };
   });

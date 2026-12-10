@@ -62,6 +62,8 @@ interface StockCandidate {
   width: number;
   height: number;
   license: string;
+  description: string;
+  categories: string;
 }
 
 export interface StockPick {
@@ -106,7 +108,7 @@ async function searchCommons(query: string, signal?: AbortSignal): Promise<Stock
     origin: '*',
     generator: 'search',
     gsrnamespace: '6',
-    gsrlimit: '14',
+    gsrlimit: '20',
     gsrsearch: `filetype:bitmap ${query}`,
     prop: 'imageinfo',
     iiprop: 'url|size|extmetadata',
@@ -148,6 +150,8 @@ async function searchCommons(query: string, signal?: AbortSignal): Promise<Stock
     const width = info.thumbwidth ?? info.width ?? 0;
     const height = info.thumbheight ?? info.height ?? 0;
     const ratio = width / Math.max(1, height);
+    const description = stripHtml(info.extmetadata?.ImageDescription?.value ?? '');
+    const categories = stripHtml(info.extmetadata?.Categories?.value ?? '');
     if (width < 600 || ratio > 3.2 || ratio < 0.31) return;
     if (
       /stamp|postage|colnect|banknote|coin|map|diagram|logo|coat of arms|flag|seal|manuscript|document|poster|cover|letter/i.test(
@@ -163,29 +167,60 @@ async function searchCommons(query: string, signal?: AbortSignal): Promise<Stock
       width,
       height,
       license,
+      description,
+      categories,
     });
   });
   stockCache.set(key, candidates);
   return candidates;
 }
 
-function pickCandidate(candidates: StockCandidate[], seed: number, aspect: Aspect): StockCandidate | null {
+function pickCandidate(
+  candidates: StockCandidate[],
+  seed: number,
+  aspect: Aspect,
+  query: string,
+): StockCandidate | null {
   if (candidates.length === 0) return null;
-  const oriented = candidates.filter((candidate) => {
+  const targetRatio = aspect === '9:16' ? 9 / 16 : aspect === '1:1' ? 1 : 16 / 9;
+  const tokens = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((token) => token.length > 2);
+
+  const scored = candidates
+    .map((candidate) => {
+      const title = candidate.title.toLowerCase();
+      const body = `${candidate.description} ${candidate.categories}`.toLowerCase();
+      const relevance = tokens.reduce(
+        (score, token) => score + (title.includes(token) ? 2 : body.includes(token) ? 1 : 0),
+        0,
+      );
+      const ratio = candidate.width / Math.max(1, candidate.height);
+      const ratioPenalty = Math.abs(Math.log(ratio / targetRatio));
+      const resolution = Math.min(1, candidate.width / 1600);
+      return { candidate, score: relevance * 2 + resolution * 1.5 - ratioPenalty * 2 };
+    })
+    .sort((a, b) => b.score - a.score)
+    .map((entry) => entry.candidate);
+
+  const oriented = scored.filter((candidate) => {
     if (aspect === '9:16') return candidate.height > candidate.width * 1.02;
     if (aspect === '1:1') {
       return Math.abs(candidate.height - candidate.width) / Math.max(candidate.width, candidate.height) < 0.35;
     }
     return candidate.width >= candidate.height * 1.02;
   });
-  const pool = (oriented.length > 0 ? oriented : candidates).slice(0, 4);
+  const pool = (oriented.length > 0 ? oriented : scored).slice(0, 6);
   return pool[seed % pool.length];
 }
 
 export function stockQueriesFor(scene: Scene, project: Project): string[] {
+  const primary = scene.visualQuery ?? scene.stockQuery ?? '';
   const queries = [
-    scene.stockQuery ?? '',
-    (scene.stockQuery ?? '').split(' ').slice(0, 2).join(' '),
+    primary,
+    primary.split(' ').slice(0, 3).join(' '),
+    primary.split(' ').slice(0, 2).join(' '),
     STYLE_STOCK[project.styleId] ?? '',
     GENRE_STOCK[project.genre] ?? '',
   ]
@@ -202,7 +237,7 @@ export async function loadStockImage(
   for (const query of stockQueriesFor(scene, project)) {
     try {
       const candidates = await searchCommons(query, signal);
-      const pick = pickCandidate(candidates, scene.seed, project.aspect);
+      const pick = pickCandidate(candidates, scene.seed, project.aspect, query);
       if (pick) {
         return {
           url: pick.url,
@@ -225,7 +260,7 @@ export async function findStockImage(
 ): Promise<StockPick | null> {
   try {
     const candidates = await searchCommons(query);
-    const pick = pickCandidate(candidates, seed, aspect);
+    const pick = pickCandidate(candidates, seed, aspect, query);
     if (!pick) return null;
     return {
       url: pick.url,

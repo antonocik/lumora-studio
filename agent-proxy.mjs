@@ -69,31 +69,36 @@ function buildPlanPrompt(body) {
   const target = clamp(Number(body.target) || 30, 10, 120);
   const style = String(body.styleName || body.styleId || 'Sinematik').slice(0, 80);
   const genre = String(body.genreName || body.genre || 'Drama').slice(0, 80);
+  const aspect = String(body.aspect || '16:9').slice(0, 8);
   const lang = body.lang === 'en' ? 'English' : 'Indonesian';
 
   const system = [
-    'Kamu adalah sutradara film dan copywriter senior berbahasa Indonesia.',
-    'Tugasmu mengubah brief menjadi struktur storyboard yang kuat dan spesifik.',
-    'Balas HANYA dengan JSON valid, tanpa markdown, tanpa penjelasan.',
+    'You are a senior creative director and screenwriter for short-form films.',
+    'You think in visual beats, not generic advertising copy.',
+    'You write concise, specific, production-ready direction that a real editor could execute.',
+    'You understand Wikimedia Commons: visualQuery must be concrete, searchable English nouns.',
+    'Reply with VALID JSON only. No markdown, no commentary.',
   ].join(' ');
 
   const user = [
     `Brief: ${brief}`,
-    `Gaya visual: ${style}`,
+    `Visual style: ${style}`,
     `Genre: ${genre}`,
-    `Jumlah adegan: tepat ${count}`,
-    `Durasi total: ${target} detik`,
-    `Bahasa judul dan caption: ${lang}`,
+    `Format: ${aspect}, ${target} seconds total`,
+    `Scene count: exactly ${count}`,
+    `Caption language: ${lang}`,
     '',
-    'Aturan:',
-    '- name: judul proyek 2-6 kata, maksimal 60 karakter.',
-    '- Setiap adegan punya title (2-4 kata), caption (maksimal 140 karakter, kalimat yang muncul di layar), dan prompt (deskripsi visual bahasa Inggris 1-2 kalimat, tanpa teks/watermark/logo).',
-    '- caption harus spesifik ke brief, bukan kalimat generik.',
-    '- prompt harus menyebut subjek, aksi, lokasi, cahaya, lensa, dan mood.',
-    '- Jangan menambahkan adegan di luar jumlah yang diminta.',
+    'Creative standard:',
+    '- Build a clear arc: hook, context, turn, resolution. Every scene must earn its place.',
+    '- Captions are on-screen lines, not descriptions. One sentence, max 100 characters.',
+    '- Avoid clichés, generic adjectives, quotation marks, ellipses, hashtags, and emoji.',
+    '- Prompts are English visual direction: subject, action, location, light, lens, composition, mood.',
+    '- visualQuery is 2-5 concrete English words for Commons (e.g. "rainy Tokyo street", "Joglo house").',
+    '- visualQuery must not contain style names, camera terms, brands, or abstract feelings.',
+    '- Do not add scenes beyond the requested count.',
     '',
-    'Format JSON:',
-    '{"name":"...","scenes":[{"title":"...","caption":"...","prompt":"..."}]}',
+    'JSON schema:',
+    '{"name":"2-5 word project title","scenes":[{"title":"2-4 words","caption":"on-screen line","prompt":"English visual direction","visualQuery":"concrete English search phrase"}]}',
   ].join('\n');
 
   return { system, user };
@@ -114,25 +119,30 @@ function buildRefinePrompt(body) {
       title: String(scene.title || '').slice(0, 80),
       caption: String(scene.caption || '').slice(0, 200),
       prompt: String(scene.prompt || '').slice(0, 500),
+      visualQuery: String(scene.visualQuery || '').slice(0, 100),
     })),
   };
 
   const system = [
-    'Kamu adalah editor naskah film berbahasa Indonesia.',
-    'Tugasmu memperhalus caption dan prompt tanpa mengubah struktur proyek.',
-    'Balas HANYA dengan JSON valid, tanpa markdown, tanpa penjelasan.',
+    'You are a senior film editor and creative director.',
+    'You improve only what the instruction asks for, without flattening the director voice.',
+    'You preserve structure and continuity. You never add generic filler.',
+    'Reply with VALID JSON only. No markdown, no commentary.',
   ].join(' ');
 
   const user = [
-    `Instruksi: ${instruction}`,
+    `Instruction: ${instruction}`,
     '',
-    'Proyek saat ini:',
+    'Current project:',
     JSON.stringify(payload),
     '',
-    'Tulis ulang caption dan prompt agar sesuai instruksi.',
-    'Pertahankan id, jumlah adegan, durasi, shot, move, aspect, gaya, dan genre.',
-    'Caption maksimal 140 karakter. Prompt bahasa Inggris 1-2 kalimat, tanpa teks/watermark.',
-    'Balas HANYA JSON: {"scenes":[{"id":"...","caption":"...","prompt":"..."}]}',
+    'Rewrite the captions, prompts, and visual queries to satisfy the instruction.',
+    'Keep every id, scene count, duration, shot, move, aspect, style, and genre unchanged.',
+    'Captions: one on-screen sentence, max 100 characters, no quotes or ellipses.',
+    'Prompts: English visual direction, 1-2 sentences, no text/watermark/logo.',
+    'visualQuery: 2-5 concrete English words for Wikimedia Commons; no style or camera terms.',
+    'Return only changed fields where possible, but always include each scene id.',
+    'JSON: {"scenes":[{"id":"...","caption":"...","prompt":"...","visualQuery":"..."}]}',
   ].join('\n');
 
   return { system, user };
@@ -192,8 +202,8 @@ export async function handleAgent(request, response) {
       },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 3000,
-        temperature: 0.7,
+        max_tokens: 4000,
+        temperature: 0.65,
         system: prompt.system,
         messages: [{ role: 'user', content: prompt.user }],
       }),
